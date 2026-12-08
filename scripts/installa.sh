@@ -1,0 +1,48 @@
+#!/bin/sh
+# Installa il plugin homebridge-termostato sul Synology.
+# Uso (in SSH, dalla cartella del plugin):  sudo sh scripts/installa.sh
+set -e
+QUI="$(cd "$(dirname "$0")/.." && pwd)"
+
+# 1. Homebridge: processo, Node.js, utente
+PID=$(ps aux | awk '$11=="homebridge"{print $2; exit}')
+[ -n "$PID" ] || { echo "Homebridge non è in esecuzione."; exit 1; }
+NODE=$(readlink /proc/$PID/exe)
+NODEDIR=$(dirname "$NODE")
+HBUSER=$(stat -c %U /proc/$PID)
+echo "Node.js: $NODE ($("$NODE" -v)) - utente: $HBUSER"
+
+# 2. Cartella dati di Homebridge (quella con config.json)
+STORAGE=""
+for d in /var/packages/homebridge/shares/homebridge /volume1/homebridge /var/packages/homebridge/var /var/packages/homebridge/home; do
+  [ -f "$d/config.json" ] && { STORAGE="$d"; break; }
+done
+[ -n "$STORAGE" ] || STORAGE=$(dirname "$(find /volume1 -maxdepth 3 -name config.json -path '*omebridge*' 2>/dev/null | head -1)")
+[ -f "$STORAGE/config.json" ] || { echo "Non trovo config.json di Homebridge."; exit 1; }
+STORAGE=$(cd "$STORAGE" && pwd -P)
+echo "Dati Homebridge: $STORAGE"
+
+# 3. Installa il pacchetto (le librerie Matter si scaricano da npm)
+TGZ=$(ls "$QUI"/homebridge-termostato-*.tgz | tail -1)
+cp "$TGZ" /tmp/homebridge-termostato.tgz && chmod 644 /tmp/homebridge-termostato.tgz
+cd "$STORAGE"
+sudo -u "$HBUSER" env HOME="$STORAGE" npm_config_cache=/tmp/hb-npm-cache PATH="$NODEDIR:$PATH" "$NODEDIR/npm" install --omit=dev --no-audit --no-fund /tmp/homebridge-termostato.tgz
+rm -f /tmp/homebridge-termostato.tgz
+
+# 4. Abbinamenti fatti col programma di prova (solo la prima volta)
+PROVA="/volume1/Download/prova/dati"
+if [ -d "$PROVA" ] && [ ! -d "$STORAGE/termostato-matter" ]; then
+  cp -R "$PROVA" "$STORAGE/termostato-matter"
+  chown -R "$HBUSER" "$STORAGE/termostato-matter"
+  echo "Abbinamenti copiati dal programma di prova."
+fi
+
+# 5. Configurazione
+sudo -u "$HBUSER" "$NODE" "$QUI/scripts/configura.mjs" "$STORAGE/config.json"
+
+# 6. Strada verso la rete Thread (subito; all'avvio con l'Utilità di pianificazione)
+sh -c "$(grep -v '^sleep' "$QUI/scripts/rotta-thread.sh")" && echo "Strada Thread attiva."
+
+# 7. Riavvio
+echo "Riavvio Homebridge..."
+synopkg restart homebridge >/dev/null 2>&1 && echo "Fatto." || echo "Riavvia Homebridge dall'interfaccia web."

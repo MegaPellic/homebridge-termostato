@@ -1,0 +1,293 @@
+<style>
+  :root {
+    --bordo: rgba(127, 127, 127, 0.25);
+    --tenue: rgba(127, 127, 127, 0.75);
+    --accento: #e8590c;
+  }
+  .tm { font-size: 14px; }
+  .tm h5 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--tenue); margin: 28px 0 12px; font-weight: 600; }
+  .tm .riga { display: flex; gap: 12px; flex-wrap: wrap; }
+  .tm .card-z { flex: 1 1 220px; border: 1px solid var(--bordo); border-radius: 10px; padding: 14px 16px; }
+  .tm .card-z .nome { font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+  .tm .temp { font-size: 30px; font-weight: 300; line-height: 1.2; margin: 6px 0 2px; }
+  .tm .sotto { color: var(--tenue); font-size: 12px; }
+  .tm .pill { font-size: 11px; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--bordo); color: var(--tenue); }
+  .tm .pill.on { background: var(--accento); border-color: var(--accento); color: #fff; }
+  .tm .schede { display: flex; gap: 4px; border-bottom: 1px solid var(--bordo); margin-bottom: 14px; }
+  .tm .schede button { border: 0; background: none; padding: 8px 14px; color: var(--tenue); border-bottom: 2px solid transparent; cursor: pointer; }
+  .tm .schede button.attiva { color: inherit; border-bottom-color: var(--accento); font-weight: 600; }
+  .tm .giorno { display: grid; grid-template-columns: 38px 1fr; align-items: center; gap: 10px; margin-bottom: 6px; cursor: pointer; }
+  .tm .giorno .lbl { font-size: 12px; color: var(--tenue); text-transform: capitalize; }
+  .tm .giorno.sel .lbl { color: var(--accento); font-weight: 700; }
+  .tm .barra { position: relative; height: 22px; border-radius: 5px; overflow: hidden; border: 1px solid var(--bordo); }
+  .tm .giorno.sel .barra { outline: 2px solid var(--accento); outline-offset: 1px; }
+  .tm .seg { position: absolute; top: 0; bottom: 0; font-size: 10px; color: rgba(0,0,0,.65); padding-left: 3px; line-height: 22px; overflow: hidden; white-space: nowrap; }
+  .tm .ore { display: grid; grid-template-columns: 38px 1fr; gap: 10px; }
+  .tm .ore div:last-child { position: relative; height: 14px; font-size: 10px; color: var(--tenue); }
+  .tm .ore span { position: absolute; transform: translateX(-50%); }
+  .tm .ore span:first-child { transform: none; }
+  .tm .ore span:last-child { transform: translateX(-100%); }
+  .tm .editor { border: 1px solid var(--bordo); border-radius: 10px; padding: 14px 16px; margin-top: 14px; }
+  .tm .fascia { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .tm .fascia input[type=time] { width: 120px; }
+  .tm .fascia input[type=number] { width: 90px; }
+  .tm .azioni { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .tm table { width: 100%; font-size: 13px; }
+  .tm td, .tm th { padding: 6px 4px; border-bottom: 1px solid var(--bordo); vertical-align: middle; }
+  .tm th { font-weight: 600; color: var(--tenue); font-size: 12px; }
+  .tm .griglia2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px 16px; }
+  .tm .griglia2 label { font-size: 12px; color: var(--tenue); margin-bottom: 2px; }
+  .tm .nota { font-size: 12px; color: var(--tenue); margin-top: 6px; }
+  .tm .salva { position: sticky; bottom: 0; padding: 12px 0; display: flex; gap: 8px; justify-content: flex-end; background: inherit; }
+</style>
+
+<div class="tm">
+  <h5>Stato</h5>
+  <div class="riga" id="stato"><div class="sotto">Caricamento…</div></div>
+
+  <h5>Programma settimanale</h5>
+  <div class="schede" id="schede"></div>
+  <div class="ore"><div></div><div><span style="left:0">0</span><span style="left:25%">6</span><span style="left:50%">12</span><span style="left:75%">18</span><span style="left:100%">24</span></div></div>
+  <div id="settimana"></div>
+  <div class="editor" id="editor"></div>
+
+  <h5>Dispositivi Matter</h5>
+  <table>
+    <thead><tr><th>Zona</th><th>Sensore</th><th>Relè</th></tr></thead>
+    <tbody id="assegna"></tbody>
+  </table>
+  <div class="nota" id="dispositivi"></div>
+  <div class="editor">
+    <div style="font-weight:600;margin-bottom:6px">Abbina un dispositivo</div>
+    <div class="nota" style="margin:0 0 10px">Nell'app Casa: dispositivo → Impostazioni → "Attiva modalità di abbinamento". Il dispositivo resta in Casa.</div>
+    <div class="fascia">
+      <input class="form-control" id="codice" placeholder="Codice a 11 cifre" style="max-width:220px">
+      <button class="btn btn-primary" id="abbina">Abbina</button>
+    </div>
+  </div>
+
+  <h5>Zone</h5>
+  <div id="zone"></div>
+  <div class="azioni"><button class="btn btn-secondary btn-sm" id="aggiungiZona">+ Aggiungi zona</button></div>
+  <div class="nota">Aggiungere o rinominare una zona richiede il riavvio del bridge.</div>
+
+  <h5>Parametri</h5>
+  <div class="griglia2" id="parametri"></div>
+
+  <div class="salva"><button class="btn btn-primary" id="salva">Salva</button></div>
+</div>
+
+<script>
+(async () => {
+  const GIORNI = ["lun", "mar", "mer", "gio", "ven", "sab", "dom"];
+  const NOMI = { lun: "Lun", mar: "Mar", mer: "Mer", gio: "Gio", ven: "Ven", sab: "Sab", dom: "Dom" };
+  const PARAM = [
+    ["isteresi", "Isteresi (°C)", 0.5, 0.1], ["minAcceso", "Minuti minimi acceso", 3, 1],
+    ["minSpento", "Minuti minimi spento", 3, 1], ["antigelo", "Antigelo (°C)", 7, 0.5],
+    ["vacanza", "Vacanza (°C)", 12, 0.5], ["boostTemp", "Boost (°C)", 23, 0.5], ["boostMinuti", "Durata boost (min)", 60, 5],
+  ];
+  const FERIALE = [["06:30", 20.5], ["08:30", 18], ["17:30", 20.5], ["22:30", 17]];
+  const FESTIVO = [["08:00", 20.5], ["23:00", 17]];
+  const predefinito = () => Object.fromEntries(GIORNI.map(g =>
+    [g, (g === "sab" || g === "dom" ? FESTIVO : FERIALE).map(([ora, temp]) => ({ ora, temp }))]));
+  const slug = s => (s || "zona").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const min = o => { const [h, m] = o.split(":").map(Number); return h * 60 + m; };
+
+  let blocchi = await homebridge.getPluginConfig();
+  if (!blocchi.length) blocchi = [{ platform: "TermostatoMatter", name: "Termostato" }];
+  const cfg = blocchi[0];
+  cfg.parametri ??= {};
+  cfg.zone ??= [];
+  if (!cfg.zone.length) cfg.zone.push({ id: "salotto", nome: "Salotto" }, { id: "studio", nome: "Studio" });
+  for (const z of cfg.zone) { z.id ||= slug(z.nome); z.programma ??= predefinito(); for (const g of GIORNI) z.programma[g] ??= []; }
+
+  let zonaSel = cfg.zone[0]?.id, giornoSel = "lun", stato = null;
+  const porta = () => cfg.portaApi || 18787;
+  const zona = () => cfg.zone.find(z => z.id === zonaSel) ?? cfg.zone[0];
+
+  // Colore in base alla temperatura: da grigio-azzurro (freddo) ad arancio (caldo)
+  function colore(t) {
+    const k = Math.max(0, Math.min(1, (t - 16) / 6));
+    const a = [200, 216, 234], b = [245, 150, 84];
+    return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(",")})`;
+  }
+
+  function precedente(z, g) {
+    for (let i = 1; i <= 7; i++) {
+      const f = z.programma[GIORNI[(GIORNI.indexOf(g) - i + 7) % 7]];
+      if (f.length) return [...f].sort((a, b) => min(a.ora) - min(b.ora)).at(-1).temp;
+    }
+    return 17;
+  }
+
+  function disegnaSettimana() {
+    const z = zona();
+    $("schede").innerHTML = cfg.zone.map(x => `<button data-z="${x.id}" class="${x.id === z.id ? "attiva" : ""}">${esc(x.nome)}</button>`).join("");
+    $("settimana").innerHTML = GIORNI.map(g => {
+      const f = [...z.programma[g]].sort((a, b) => min(a.ora) - min(b.ora));
+      const pezzi = [{ da: 0, temp: precedente(z, g) }, ...f.map(x => ({ da: min(x.ora), temp: x.temp }))];
+      const seg = pezzi.map((p, i) => {
+        const a = i + 1 < pezzi.length ? pezzi[i + 1].da : 1440;
+        if (a <= p.da) return "";
+        return `<div class="seg" style="left:${p.da / 14.4}%;width:${(a - p.da) / 14.4}%;background:${colore(p.temp)}">${p.temp}°</div>`;
+      }).join("");
+      return `<div class="giorno ${g === giornoSel ? "sel" : ""}" data-g="${g}"><div class="lbl">${NOMI[g]}</div><div class="barra">${seg}</div></div>`;
+    }).join("");
+    disegnaEditor();
+  }
+
+  function disegnaEditor() {
+    const f = zona().programma[giornoSel];
+    f.sort((a, b) => min(a.ora) - min(b.ora));
+    $("editor").innerHTML = `
+      <div style="font-weight:600;margin-bottom:10px">${esc(zona().nome)} · ${NOMI[giornoSel]}</div>
+      ${f.map((x, i) => `
+        <div class="fascia">
+          <span class="sotto">dalle</span>
+          <input type="time" class="form-control form-control-sm" data-i="${i}" data-k="ora" value="${x.ora}">
+          <input type="number" class="form-control form-control-sm" data-i="${i}" data-k="temp" value="${x.temp}" min="5" max="30" step="0.5">
+          <span class="sotto">°C</span>
+          <button class="btn btn-link btn-sm" data-rimuovi="${i}" title="Rimuovi">✕</button>
+        </div>`).join("") || `<div class="sotto">Nessuna fascia: vale l'ultima del giorno prima.</div>`}
+      <div class="azioni">
+        <button class="btn btn-secondary btn-sm" id="piuFascia">+ Fascia</button>
+        <button class="btn btn-secondary btn-sm" data-copia="feriali">Copia su lun–ven</button>
+        <button class="btn btn-secondary btn-sm" data-copia="weekend">Copia su sab–dom</button>
+        <button class="btn btn-secondary btn-sm" data-copia="tutti">Copia su tutti</button>
+      </div>`;
+  }
+
+  function disegnaStato() {
+    if (!stato) return;
+    $("stato").innerHTML = stato.zone.map(z => {
+      const pr = z.prossimo ? `poi ${z.prossimo.temp}° alle ${new Date(z.prossimo.alle).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}` : "";
+      return `<div class="card-z">
+        <div class="nome">${esc(z.nome)} <span class="pill ${z.rele ? "on" : ""}">${z.rele ? "scalda" : z.rele === null ? "relè n.d." : "fermo"}</span></div>
+        <div class="temp">${z.temperatura === null ? "–" : z.temperatura.toFixed(1) + "°"}</div>
+        <div class="sotto">obiettivo ${z.obiettivo}° · ${z.fonte}${pr && z.fonte === "programma" ? " · " + pr : ""}</div>
+        <div class="sotto">${esc(z.motivo)}</div>
+      </div>`;
+    }).join("") + (stato.matter ? "" : `<div class="sotto">Matter non è avviato: controlla il log di Homebridge.</div>`);
+    disegnaAssegna();
+  }
+
+  function opzioni(lista, valore) {
+    return `<option value="">—</option>` + lista.map(d =>
+      `<option value="${d.id}" ${String(valore) === d.id ? "selected" : ""}>${d.id} · ${esc(d.nome || "dispositivo")}</option>`).join("");
+  }
+
+  function disegnaAssegna() {
+    const disp = stato?.dispositivi ?? [];
+    const sensori = disp.filter(d => d.haSensore || !d.haRele), rele = disp.filter(d => d.haRele || !d.haSensore);
+    $("assegna").innerHTML = cfg.zone.map((z, i) => `<tr>
+      <td>${esc(z.nome)}</td>
+      <td><select class="form-control form-control-sm" data-assegna="sensore" data-i="${i}">${opzioni(sensori, z.sensore)}</select></td>
+      <td><select class="form-control form-control-sm" data-assegna="rele" data-i="${i}">${opzioni(rele, z.rele)}</select></td>
+    </tr>`).join("");
+    $("dispositivi").innerHTML = disp.length
+      ? disp.map(d => `${d.id} · ${esc(d.nome || "dispositivo")} · ${d.stato}` +
+          (d.temperatura !== null ? ` · ${d.temperatura.toFixed(1)}°` : "") +
+          (d.haRele ? ` · relè ${d.rele ? "acceso" : "spento"} <a href="#" data-prova="${d.id}" data-v="${d.rele ? 0 : 1}">${d.rele ? "spegni" : "accendi"}</a>` : "")).join("<br>")
+      : "Nessun dispositivo abbinato.";
+  }
+
+  function disegnaZone() {
+    $("zone").innerHTML = cfg.zone.map((z, i) => `
+      <div class="fascia">
+        <input class="form-control form-control-sm" style="max-width:220px" data-nomezona="${i}" value="${esc(z.nome)}">
+        ${cfg.zone.length > 1 ? `<button class="btn btn-link btn-sm" data-rimuovizona="${i}">Rimuovi</button>` : ""}
+      </div>`).join("");
+    $("parametri").innerHTML = PARAM.map(([k, l, def, step]) => `
+      <div><label>${l}</label><input type="number" class="form-control form-control-sm" data-param="${k}" step="${step}" value="${cfg.parametri[k] ?? def}"></div>`).join("");
+  }
+
+  async function aggiornaStato() {
+    try { stato = await homebridge.request("/stato", { porta: porta() }); disegnaStato(); }
+    catch (e) { $("stato").innerHTML = `<div class="sotto">${esc(e.message)}</div>`; }
+  }
+
+  // Eventi
+  document.addEventListener("click", async ev => {
+    const t = ev.target;
+    if (t.dataset.z) { zonaSel = t.dataset.z; disegnaSettimana(); }
+    const g = t.closest?.(".giorno"); if (g) { giornoSel = g.dataset.g; disegnaSettimana(); }
+    if (t.id === "piuFascia") {
+      const f = zona().programma[giornoSel];
+      const ultima = f.length ? min(f[f.length - 1].ora) : 360;
+      const nuova = Math.min(1439, ultima + 60);
+      f.push({ ora: `${String(Math.floor(nuova / 60)).padStart(2, "0")}:${String(nuova % 60).padStart(2, "0")}`, temp: 20 });
+      disegnaSettimana();
+    }
+    if (t.dataset.rimuovi !== undefined) { zona().programma[giornoSel].splice(Number(t.dataset.rimuovi), 1); disegnaSettimana(); }
+    if (t.dataset.copia) {
+      const dest = { feriali: GIORNI.slice(0, 5), weekend: ["sab", "dom"], tutti: GIORNI }[t.dataset.copia];
+      const src = zona().programma[giornoSel];
+      for (const d of dest) zona().programma[d] = src.map(x => ({ ...x }));
+      disegnaSettimana();
+      homebridge.toast.success(`Copiato su ${dest.length} giorni (ricorda di salvare)`);
+    }
+    if (t.id === "aggiungiZona") {
+      const nome = `Zona ${cfg.zone.length + 1}`;
+      cfg.zone.push({ id: slug(nome) + "-" + Date.now().toString(36), nome, programma: predefinito() });
+      disegnaZone(); disegnaSettimana(); disegnaAssegna();
+    }
+    if (t.dataset.rimuovizona !== undefined) {
+      cfg.zone.splice(Number(t.dataset.rimuovizona), 1);
+      zonaSel = cfg.zone[0].id; disegnaZone(); disegnaSettimana(); disegnaAssegna();
+    }
+    if (t.dataset.prova) {
+      ev.preventDefault();
+      try { await homebridge.request("/prova-rele", { porta: porta(), id: t.dataset.prova, acceso: t.dataset.v === "1" }); }
+      catch (e) { homebridge.toast.error(e.message); }
+      setTimeout(aggiornaStato, 1500);
+    }
+    if (t.id === "abbina") {
+      const codice = $("codice").value.trim();
+      if (!codice) return;
+      homebridge.showSpinner();
+      try {
+        const r = await homebridge.request("/abbina", { porta: porta(), codice });
+        homebridge.toast.success(`Abbinato: nodo ${r.id} (${r.nome || "dispositivo"}). Assegnalo a una zona e salva.`);
+        $("codice").value = "";
+        await aggiornaStato();
+      } catch (e) { homebridge.toast.error(e.message, "Abbinamento non riuscito"); }
+      finally { homebridge.hideSpinner(); }
+    }
+    if (t.id === "salva") {
+      homebridge.showSpinner();
+      try {
+        for (const z of cfg.zone) for (const g of GIORNI) z.programma[g].sort((a, b) => min(a.ora) - min(b.ora));
+        await homebridge.updatePluginConfig([cfg]);
+        await homebridge.savePluginConfig();
+        try {
+          const r = await homebridge.request("/ricarica", { porta: porta() });
+          homebridge.toast.success(r.nuove ? "Salvato. Riavvia il bridge per le zone nuove." : "Salvato e applicato.");
+        } catch { homebridge.toast.success("Salvato. Riavvia il bridge per applicare."); }
+        await aggiornaStato();
+      } catch (e) { homebridge.toast.error(e.message); }
+      finally { homebridge.hideSpinner(); }
+    }
+  });
+
+  document.addEventListener("change", ev => {
+    const t = ev.target;
+    if (t.dataset.k) {
+      const f = zona().programma[giornoSel][Number(t.dataset.i)];
+      if (t.dataset.k === "ora" && t.value) f.ora = t.value;
+      if (t.dataset.k === "temp") f.temp = Math.min(30, Math.max(5, Math.round(Number(t.value) * 2) / 2));
+      disegnaSettimana();
+    }
+    if (t.dataset.assegna) cfg.zone[Number(t.dataset.i)][t.dataset.assegna] = t.value;
+    if (t.dataset.nomezona !== undefined) { cfg.zone[Number(t.dataset.nomezona)].nome = t.value.trim() || "Zona"; disegnaSettimana(); disegnaAssegna(); }
+    if (t.dataset.param) { const v = Number(t.value); if (Number.isFinite(v)) cfg.parametri[t.dataset.param] = v; }
+  });
+
+  disegnaZone();
+  disegnaSettimana();
+  disegnaAssegna();
+  await aggiornaStato();
+  setInterval(aggiornaStato, 15000);
+})();
+</script>

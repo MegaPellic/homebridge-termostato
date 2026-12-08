@@ -1,0 +1,42 @@
+{
+  "pluginAlias": "TermostatoMatter",
+  "pluginType": "platform",
+  "singular": true,
+  "customUi": true,
+  "headerDisplay": "Termostato multizona con fasce orarie. Usa la pagina del plugin per programmare le zone e abbinare i dispositivi.",
+  "schema": {
+    "type": "object",
+    "properties": {
+      "name": { "title": "Nome", "type": "string", "default": "Termostato" },
+      "schedaRete": { "title": "Scheda di rete", "type": "string", "default": "eth0" },
+      "portaApi": { "title": "Porta API locale", "type": "integer", "default": 18787 },
+      "parametri": {
+        "title": "Parametri",
+        "type": "object",
+        "properties": {
+          "isteresi": { "title": "Isteresi (°C)", "type": "number", "default": 0.5 },
+          "minAcceso": { "title": "Minuti minimi acceso", "type": "integer", "default": 3 },
+          "minSpento": { "title": "Minuti minimi spento", "type": "integer", "default": 3 },
+          "antigelo": { "title": "Antigelo (°C)", "type": "number", "default": 7 },
+          "vacanza": { "title": "Vacanza (°C)", "type": "number", "default": 12 },
+          "boostTemp": { "title": "Boost (°C)", "type": "number", "default": 23 },
+          "boostMinuti": { "title": "Durata boost (min)", "type": "integer", "default": 60 }
+        }
+      },
+      "zone": {
+        "title": "Zone",
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": { "type": "string" },
+            "nome": { "title": "Nome", "type": "string", "required": true },
+            "sensore": { "title": "Nodo sensore", "type": "string" },
+            "rele": { "title": "Nodo relè", "type": "string" },
+            "programma": { "type": "object" }
+          }
+        }
+      }
+    }
+  }
+}

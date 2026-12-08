@@ -1,0 +1,28 @@
+{
+  "name": "homebridge-termostato",
+  "displayName": "Termostato Matter",
+  "version": "0.1.0",
+  "description": "Termostato multizona con fasce orarie per HomeKit: sensori e relè Matter (multi-admin con Casa).",
+  "type": "module",
+  "main": "index.js",
+  "private": true,
+  "license": "UNLICENSED",
+  "author": "Simone Pellicelli - Studio P",
+  "keywords": ["homebridge-plugin", "thermostat", "matter"],
+  "engines": {
+    "node": ">=20",
+    "homebridge": "^1.8.0 || ^2.0.0-beta.0"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "files": ["index.js", "lib", "homebridge-ui", "config.schema.json", "scripts", "README.md"],
+  "dependencies": {
+    "@homebridge/plugin-ui-utils": "^2.0.0",
+    "@matter/main": "0.18.1",
+    "@project-chip/matter.js": "0.18.1"
+  },
+  "devDependencies": {
+    "homebridge": "^1.8.0"
+  }
+}
