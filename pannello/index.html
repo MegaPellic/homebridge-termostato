@@ -106,6 +106,55 @@
                   background: var(--testo); color: var(--fondo); padding: 12px 20px; border-radius: 99px; font-size: 15px; font-weight: 600;
                   transition: opacity .25s, transform .25s; pointer-events: none; }
   #avviso-breve.si { opacity: 1; transform: translate(-50%, 0); }
+  /* ---------- Dettaglio zona ---------- */
+  .foglio { position: fixed; inset: 0; z-index: 20; display: none; }
+  .foglio.aperto { display: block; }
+  .foglio .velo { position: absolute; inset: 0; background: var(--velo); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+                  animation: compari .2s ease-out; }
+  .foglio .scheda { position: absolute; inset: 4%; background: var(--scheda); border-radius: 30px; box-shadow: 0 20px 60px rgba(0,0,0,.25);
+                    display: flex; flex-direction: column; padding: 32px 44px 44px; animation: sali .25s ease-out; }
+  @keyframes compari { from { opacity: 0; } }
+  @keyframes sali { from { opacity: 0; transform: translateY(20px) scale(.98); } }
+  .d-testa { display: flex; justify-content: space-between; align-items: flex-start; }
+  .d-testa h2 { margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -.02em; }
+  .d-testa .st { font-size: 17px; color: var(--tenue); font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .d-testa .st.calda { color: var(--accento); }
+  .chiudi { width: 40px; height: 40px; border-radius: 50%; background: var(--gruppo); border: 0; font-size: 17px; color: var(--tenue); cursor: pointer; flex: none; }
+  .d-corpo { flex: 1; display: grid; grid-template-columns: 1.4fr 1fr; gap: 40px; align-items: stretch; align-content: center; min-height: 0; }
+  .d-sx { position: relative; min-height: 100%; }
+  #ghiera { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  #ghiera.ferma { cursor: default; }
+  #g-pista { stroke: var(--pista); }
+  #g-attuale { fill: var(--testo); }
+  #g-val { font: 700 72px -apple-system, sans-serif; letter-spacing: -2px; fill: var(--testo); }
+  #g-fonte { font: 600 14px -apple-system, sans-serif; letter-spacing: 1px; fill: var(--tenue); }
+  .g-scala { font: 500 13px -apple-system, sans-serif; fill: var(--tenue); }
+  .d-dx { display: flex; flex-direction: column; justify-content: space-between; gap: 22px; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--gruppo); border-radius: 14px; padding: 4px; }
+  .seg button { border: 0; background: none; padding: 18px 0; border-radius: 11px; font-weight: 600; font-size: 17px; cursor: pointer; }
+  .seg button.on { background: var(--scheda); box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+  @media (prefers-color-scheme: dark) { .seg button.on { background: #636366; } }
+  .modifica { background: #fff4e5; border-radius: 14px; padding: 14px 18px; font-size: 16px; line-height: 1.35;
+              display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  @media (prefers-color-scheme: dark) { .modifica { background: rgba(255,159,10,.15); } }
+  .modifica.nascosto { visibility: hidden; }
+  .modifica b { color: var(--accento); }
+  .modifica button { flex: none; border: 0; background: var(--accento); color: #fff; font-weight: 600; border-radius: 99px; padding: 10px 16px; font-size: 15px; cursor: pointer; }
+  .gruppo { background: var(--gruppo); border-radius: 14px; }
+  .gruppo > div { padding: 22px 20px; }
+  .gruppo > div + div { border-top: 1px solid var(--linea); }
+  .riga-boost { display: flex; align-items: center; justify-content: space-between; font-size: 17px; cursor: pointer; }
+  .riga-boost small { display: block; color: var(--tenue); font-size: 14px; margin-top: 2px; }
+  .gruppo .interr { background: var(--linea); }
+  .gruppo .interr.on { background: #ff9500; }
+  .oggi .eti { display: flex; justify-content: space-between; align-items: baseline; font-size: 17px; margin-bottom: 16px; }
+  .oggi .eti span:last-child { color: var(--tenue); font-size: 14px; }
+  .barra { position: relative; height: 56px; border-radius: 10px; overflow: hidden; display: flex; touch-action: none; transition: box-shadow .15s; }
+  .barra.premuta { box-shadow: 0 0 0 3px var(--scheda), 0 0 0 6px #ff9500; }
+  .barra div { display: grid; place-items: center; font-size: 12px; font-weight: 600; color: #fff; overflow: hidden; white-space: nowrap; }
+  .barra .adesso { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--testo); }
+  .orari { display: flex; justify-content: space-between; font-size: 11px; color: var(--tenue); margin-top: 6px; }
+  .suggerimento { font-size: 13px; color: var(--tenue); margin-top: 14px; }
 </style>
 </head>
 <body>
@@ -116,6 +165,44 @@
     <div class="vacanza" id="vacanza">Vacanza <button class="interr" id="vacanza-int" aria-label="Vacanza"></button></div>
   </div>
   <div id="griglia"></div>
+</div>
+<div class="foglio" id="dettaglio">
+  <div class="velo"></div>
+  <div class="scheda">
+    <div class="d-testa">
+      <div><h2 id="d-nome"></h2><div class="st" id="d-stato"></div></div>
+      <button class="chiudi" id="d-chiudi" aria-label="Chiudi">✕</button>
+    </div>
+    <div class="d-corpo">
+      <div class="d-sx">
+        <!-- Il riquadro va dalla cima dell'anello (y 19) alla linea di base di 5° e 30° (y 262) -->
+        <svg id="ghiera" viewBox="0 19 300 243" overflow="visible">
+          <defs><linearGradient id="g-grad" x1="0" x2="1"><stop offset="0" stop-color="#ffcc00"/><stop offset="1" stop-color="#ff6a00"/></linearGradient></defs>
+          <path id="g-pista" fill="none" stroke-width="22" stroke-linecap="round"/>
+          <path id="g-arco" fill="none" stroke="url(#g-grad)" stroke-width="22" stroke-linecap="round"/>
+          <circle id="g-attuale" r="5"/>
+          <circle id="g-pomello" r="15" fill="#fff" stroke="rgba(0,0,0,.08)" style="filter: drop-shadow(0 2px 4px rgba(0,0,0,.3))"/>
+          <text id="g-val" x="150" y="162" text-anchor="middle"></text>
+          <text id="g-fonte" x="150" y="194" text-anchor="middle"></text>
+          <text class="g-scala" id="g-min" x="62" y="262" text-anchor="middle"></text>
+          <text class="g-scala" id="g-max" x="238" y="262" text-anchor="middle"></text>
+        </svg>
+      </div>
+      <div class="d-dx">
+        <div class="seg" id="d-seg"><button data-m="auto">AUTO</button><button data-m="manuale">Manuale</button><button data-m="spento">Spento</button></div>
+        <div class="modifica nascosto" id="d-modifica"><div id="d-modifica-testo"></div><button id="d-ripristina">Torna al programma</button></div>
+        <div class="gruppo">
+          <div class="riga-boost" id="d-boost"><div>Boost<small id="d-boost-testo"></small></div><button class="interr" id="d-boost-int" aria-label="Boost"></button></div>
+          <div class="oggi">
+            <div class="eti"><span id="d-oggi"></span><span id="d-prossimo"></span></div>
+            <div class="barra" id="d-barra"></div>
+            <div class="orari"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>
+            <div class="suggerimento">Tieni premuta la barra per modificare le fasce</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 <div id="connessione"><div>Connessione persa, riprovo…</div></div>
 <div id="avviso-breve"></div>
@@ -155,8 +242,12 @@ function arco(cx, cy, r, a0, a1) {
 }
 const INIZIO = 135; // l'arco parte in basso a sinistra e gira di 270° in senso orario
 
+// "Spento" solo se la zona è davvero in antigelo (Boost e Vacanza hanno la precedenza)
+const mostraSpento = z => z.modo === "spento" && z.fonte === "antigelo";
+
 function statoTesto(z) {
     const t = gradi(z.temperatura);
+    if (z.rele) return `● Riscalda · ${t}`;
     if (z.modo === "spento") return `Spento · ${t}`;
     return z.rele ? `● Riscalda · ${t}` : `Fermo · ${t}`;
 }
@@ -220,7 +311,7 @@ function creaTessera(z) {
         e.stopPropagation();
         const zona = stato.zone.find(x => x.id === z.id);
         if (b.dataset.cmd === "terzo") {
-            if (zona.modo === "spento") return apriDettaglio(z.id);
+            if (zona.modo === "spento") return apriDettaglio(z.id); // in Spento il terzo tasto apre il dettaglio
             return comando(z.id, { boost: !zona.boost.attivo });
         }
         comando(z.id, { modo: b.dataset.cmd });
@@ -229,7 +320,7 @@ function creaTessera(z) {
     return el;
 }
 function aggiornaTessera(el, z) {
-    const spenta = z.modo === "spento";
+    const spenta = mostraSpento(z);
     const calda = z.rele === true;
     const eraCalda = el.classList.contains("calda");
     el.classList.toggle("calda", calda);
@@ -244,8 +335,8 @@ function aggiornaTessera(el, z) {
     const [bAuto, bMan, bTerzo] = el.querySelectorAll(".modi button");
     bAuto.classList.toggle("on", z.modo === "auto");
     bMan.classList.toggle("on", z.modo === "manuale");
-    bTerzo.textContent = spenta ? "Spento" : "Boost";
-    bTerzo.classList.toggle("on", spenta || z.boost.attivo);
+    bTerzo.textContent = z.modo === "spento" ? "Spento" : "Boost";
+    bTerzo.classList.toggle("on", z.modo === "spento" || z.boost.attivo);
     if (calda && !eraCalda) ravviva(el);
 }
 
@@ -299,8 +390,126 @@ function collega() {
 }
 collega();
 
-// ---------- Dettaglio zona ed editor (vedi sotto) ----------
-function apriDettaglio(id) {}
+// ---------- Dettaglio zona ---------- 
+const CX = 150, CY = 140, R = 110;
+const NOMI_GIORNI = { lun: "lunedì", mar: "martedì", mer: "mercoledì", gio: "giovedì", ven: "venerdì", sab: "sabato", dom: "domenica" };
+let aperta = null;          // id della zona nel dettaglio
+let tira = null;            // valore durante il trascinamento della ghiera
+
+function zonaAperta() { return stato?.zone.find(z => z.id === aperta); }
+
+function apriDettaglio(id) {
+    aperta = id;
+    tira = null;
+    $("dettaglio").classList.add("aperto");
+    disegnaDettaglio();
+}
+function chiudiDettaglio() {
+    aperta = null;
+    $("dettaglio").classList.remove("aperto");
+}
+$("d-chiudi").addEventListener("click", chiudiDettaglio);
+$("dettaglio").querySelector(".velo").addEventListener("click", chiudiDettaglio);
+
+function testoBarra(t) { return t > 17 && t < 19.5 ? "#8a5a00" : "#fff"; }
+
+function disegnaGhiera(z, valore) {
+    const spento = mostraSpento(z);
+    const { min, max } = z.limiti;
+    $("g-pista").setAttribute("d", arco(CX, CY, R, INIZIO, INIZIO + 270));
+    $("g-arco").setAttribute("d", spento ? "" : arco(CX, CY, R, INIZIO, INIZIO + Math.max(.5, angolo(valore, min, max))));
+    const punto = t => { const a = (INIZIO + angolo(t, min, max)) * Math.PI / 180; return [CX + R * Math.cos(a), CY + R * Math.sin(a)]; };
+    const [px, py] = punto(valore);
+    $("g-pomello").setAttribute("cx", px); $("g-pomello").setAttribute("cy", py);
+    $("g-pomello").style.display = spento ? "none" : "";
+    const att = Number.isFinite(z.temperatura);
+    const [ax, ay] = att ? punto(z.temperatura) : [0, 0];
+    $("g-attuale").setAttribute("cx", ax); $("g-attuale").setAttribute("cy", ay);
+    $("g-attuale").style.display = att ? "" : "none";
+    $("g-val").textContent = spento ? "Spento" : gradi(valore);
+    $("g-val").style.fontSize = spento ? "46px" : "";
+    const modificata = tira !== null && z.modo === "auto" && valore !== z.obiettivo;
+    $("g-fonte").textContent = spento ? `ANTIGELO ${gradi(z.antigelo)}` : modificata ? "MODIFICATA" : etichettaFonte(z.fonte);
+    $("g-min").textContent = gradi(min); $("g-max").textContent = gradi(max);
+    $("ghiera").classList.toggle("ferma", spento);
+}
+
+function disegnaDettaglio() {
+    const z = zonaAperta();
+    if (!z) return chiudiDettaglio();
+    $("d-nome").textContent = z.nome;
+    $("d-stato").textContent = statoTesto(z);
+    $("d-stato").classList.toggle("calda", z.rele === true);
+    if (tira === null) disegnaGhiera(z, mostraSpento(z) ? z.antigelo : z.obiettivo);
+    for (const b of $("d-seg").children) b.classList.toggle("on", b.dataset.m === z.modo);
+    const mod = z.fonte === "modifica" && z.override;
+    $("d-modifica").classList.toggle("nascosto", !mod);
+    if (mod) $("d-modifica-testo").innerHTML = `Modifica: <b>${gradi(z.override.temp)}</b> fino alle <b>${oraBreve(z.override.fino)}</b>`;
+    $("d-boost-int").classList.toggle("on", z.boost.attivo);
+    $("d-boost-testo").textContent = z.boost.attivo ? `${gradi(z.boost.temp)} fino alle ${oraBreve(z.boost.fino)}` : `${gradi(z.boost.temp)} per ${z.boost.minuti} minuti`;
+    const oggi = new Date();
+    const g = giornoDi(oggi);
+    $("d-oggi").textContent = `Oggi, ${NOMI_GIORNI[g]}`;
+    $("d-prossimo").textContent = z.prossimo ? `prossimo ${oraBreve(z.prossimo.alle)} → ${gradi(z.prossimo.temp)}` : "";
+    const ora = oggi.getHours() * 60 + oggi.getMinutes();
+    $("d-barra").innerHTML = pezziGiorno(z.programma, g).map(p =>
+        `<div style="flex:${p.a - p.da};background:${coloreTemp(p.temp)};color:${testoBarra(p.temp)}">${p.a - p.da >= 90 ? gradi(p.temp) : ""}</div>`).join("")
+        + `<span class="adesso" style="left:${(ora / 1440 * 100).toFixed(2)}%"></span>`;
+}
+ascoltatori.push(() => { if (aperta) disegnaDettaglio(); });
+
+// Ghiera: trascinamento con il dito; il comando parte quando si alza il dito
+function valoreDa(e) {
+    const g = $("ghiera"), p = g.createSVGPoint();
+    p.x = e.clientX; p.y = e.clientY;
+    const { x, y } = p.matrixTransform(g.getScreenCTM().inverse());
+    const z = zonaAperta();
+    return daAngolo(Math.atan2(y - CY, x - CX) * 180 / Math.PI - INIZIO, z.limiti.min, z.limiti.max);
+}
+$("ghiera").addEventListener("pointerdown", e => {
+    const z = zonaAperta();
+    if (!z || z.modo === "spento") return;
+    $("ghiera").setPointerCapture(e.pointerId);
+    tira = valoreDa(e);
+    disegnaGhiera(z, tira);
+});
+$("ghiera").addEventListener("pointermove", e => {
+    if (tira === null) return;
+    tira = valoreDa(e);
+    disegnaGhiera(zonaAperta(), tira);
+});
+async function rilascia() {
+    if (tira === null) return;
+    const z = zonaAperta(), valore = tira;
+    tira = null;
+    if (z && valore !== z.obiettivo) await comando(z.id, { temp: valore });
+    else disegnaDettaglio();
+}
+$("ghiera").addEventListener("pointerup", rilascia);
+$("ghiera").addEventListener("pointercancel", rilascia);
+
+$("d-seg").addEventListener("click", e => {
+    const m = e.target.closest("button")?.dataset.m;
+    if (m && aperta) comando(aperta, { modo: m });
+});
+$("d-ripristina").addEventListener("click", () => aperta && comando(aperta, { modo: "auto" }));
+$("d-boost").addEventListener("click", () => { const z = zonaAperta(); if (z) comando(z.id, { boost: !z.boost.attivo }); });
+
+// Pressione prolungata sulla barra di oggi: apre l'editor delle fasce
+let timerPremi = null, inizioPremi = null;
+function smettiPremi() { clearTimeout(timerPremi); timerPremi = null; $("d-barra").classList.remove("premuta"); }
+$("d-barra").addEventListener("pointerdown", e => {
+    inizioPremi = [e.clientX, e.clientY];
+    $("d-barra").classList.add("premuta");
+    timerPremi = setTimeout(() => { smettiPremi(); if (aperta) apriEditor(aperta); }, 700);
+});
+$("d-barra").addEventListener("pointermove", e => {
+    if (timerPremi && Math.hypot(e.clientX - inizioPremi[0], e.clientY - inizioPremi[1]) > 10) smettiPremi();
+});
+["pointerup", "pointerleave", "pointercancel"].forEach(t => $("d-barra").addEventListener(t, smettiPremi));
+
+// ---------- Editor delle fasce (vedi sotto) ----------
+function apriEditor(id) {}
 </script>
 </body>
 </html>
