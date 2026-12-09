@@ -1,7 +1,7 @@
 {
   "name": "homebridge-termostato",
   "displayName": "Termostato Matter",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Termostato multizona con fasce orarie per HomeKit: sensori e relè Matter (multi-admin con Casa).",
   "type": "module",
   "main": "index.js",

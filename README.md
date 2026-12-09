@@ -31,6 +31,25 @@ Impianto attuale: Salotto e Studio, sensori IKEA TIMMERFLOTTE (Thread) e relè S
 
 Programma, abbinamenti e parametri: Homebridge → Plugin → Termostato Matter → Impostazioni.
 
+## Pannello iPad
+
+Una pagina per l'iPad a muro: stato di tutte le zone, ghiera per la temperatura, AUTO / Manuale / Spento, Boost, Vacanza e modifica delle fasce orarie.
+
+1. Sull'iPad apri Safari all'indirizzo `http://<indirizzo del NAS>:18788` (porta modificabile in Impostazioni → "Porta del pannello iPad")
+2. Condividi → "Aggiungi alla schermata Home": si apre a tutto schermo, come un'app
+3. Impostazioni → Schermo e luminosità → Aspetto "Automatico": il pannello è chiaro di giorno e scuro di sera
+4. Facoltativo: Impostazioni → Accessibilità → Accesso guidato, per tenere il pannello sempre aperto
+
+Uso:
+- tocca una zona per aprire la ghiera; in AUTO la modifica vale fino alla fascia successiva ("Torna al programma" la annulla)
+- nel dettaglio, **tieni premuta la barra di oggi** per modificare le fasce della settimana; nulla cambia fino a "Salva"
+
+Il pannello risponde solo ai dispositivi della rete di casa, senza password: chiunque sia sul Wi‑Fi di casa può usarlo.
+Se il firewall di DSM è attivo, consenti la porta 18788 (TCP) per la rete locale: Pannello di controllo → Sicurezza → Firewall.
+
 ## Sviluppo
 
-`npm test` esegue i test della logica (fasce orarie, isteresi, tempi minimi, sicurezza sensore, ritentativi) e dello script della strada Thread.
+`npm test` esegue i test della logica (fasce orarie, isteresi, tempi minimi, sicurezza sensore, ritentativi, comandi e pannello) e dello script della strada Thread.
+
+`node scripts/pannello-prova.js [zone]` avvia il pannello con zone simulate su `http://localhost:18788`, senza Homebridge né dispositivi.
+`python3 strumenti/crea-icona.py` rigenera l'icona del pannello.
