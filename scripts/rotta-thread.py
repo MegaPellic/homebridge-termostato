@@ -26,12 +26,12 @@ def leggi_annuncio(dati):
         tipo, lung = dati[i], dati[i + 1] * 8
         if lung == 0 or i + lung > len(dati):
             return []
-        if tipo == RIO and lung >= 16:
+        if tipo == RIO and lung >= 16 and dati[i + 2] == 64:
             plen = dati[i + 2]
             vita = struct.unpack("!I", dati[i + 4:i + 8])[0]
             byte = dati[i + 8:i + lung] + bytes(16)
             rete = ipaddress.IPv6Network((byte[:16], plen), strict=False)
-            if plen == 64 and vita > 0 and rete.subnet_of(ULA):
+            if vita > 0 and rete.subnet_of(ULA):
                 out.append((rete.with_prefixlen, plen))
         i += lung
     return out
@@ -58,7 +58,11 @@ def ascolta(scheda):
         router = mitt[0].split("%")[0]
         if not router.startswith("fe80:"):
             continue
-        for prefisso, _ in leggi_annuncio(dati):
+        try:
+            annunciati = leggi_annuncio(dati)
+        except ValueError:
+            continue
+        for prefisso, _ in annunciati:
             trovati.setdefault(prefisso, [])
             if router not in trovati[prefisso]:
                 trovati[prefisso].append(router)

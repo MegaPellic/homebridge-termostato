@@ -2,6 +2,8 @@ import importlib.util
 import ipaddress
 import os
 import struct
+import subprocess
+import tempfile
 import unittest
 
 QUI = os.path.dirname(os.path.abspath(__file__))
@@ -37,10 +39,28 @@ class TestAnnunci(unittest.TestCase):
         self.assertEqual(m.leggi_annuncio(ra(bytes([24, 0]))), [])
         self.assertEqual(m.leggi_annuncio(bytes([135]) + bytes(20)), [])
 
+    def test_prefisso_lunghezza_non_valida(self):
+        self.assertEqual(m.leggi_annuncio(ra(rio("fd00::", lung=200), rio("fd9f:2814:e209::"))), [("fd9f:2814:e209::/64", 64)])
+
     def test_scegli_tiene_attuale(self):
         self.assertEqual(m.scegli(["fe80::b", "fe80::a"], "fe80::b"), "fe80::b")
         self.assertEqual(m.scegli(["fe80::b", "fe80::a"], "fe80::c"), "fe80::a")
         self.assertEqual(m.scegli(["fe80::b"], None), "fe80::b")
+
+
+class TestLanciatore(unittest.TestCase):
+    def test_ripiego_se_python_non_trova_annunci(self):
+        # python3 finto riesce senza annunci, ip finto non ha strade: il ripiego deve aggiungerla
+        with tempfile.TemporaryDirectory() as d:
+            for nome, corpo in (("python3", "exit 0"), ("ip", 'echo "$@" >> "{}/ip.log"'.format(d))):
+                f = os.path.join(d, nome)
+                with open(f, "w") as fh:
+                    fh.write("#!/bin/sh\n" + corpo + "\n")
+                os.chmod(f, 0o755)
+            env = dict(os.environ, PATH=d + ":/bin:/usr/bin")
+            subprocess.run(["sh", os.path.join(QUI, "..", "scripts", "rotta-thread.sh")], env=env, check=True)
+            with open(os.path.join(d, "ip.log")) as fh:
+                self.assertIn("-6 route replace fd9f:2814:e209::/64", fh.read())
 
 
 if __name__ == "__main__":
