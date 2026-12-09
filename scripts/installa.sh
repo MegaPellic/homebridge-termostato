@@ -26,7 +26,14 @@ echo "Dati Homebridge: $STORAGE"
 TGZ=$(ls "$QUI"/homebridge-termostato-*.tgz | tail -1)
 cp "$TGZ" /tmp/homebridge-termostato.tgz && chmod 644 /tmp/homebridge-termostato.tgz
 cd "$STORAGE"
-sudo -u "$HBUSER" env HOME="$STORAGE" npm_config_cache=/tmp/hb-npm-cache PATH="$NODEDIR:$PATH" "$NODEDIR/npm" install --omit=dev --no-audit --no-fund /tmp/homebridge-termostato.tgz
+NPMCLI=""
+for f in "$NODEDIR/../lib/node_modules/npm/bin/npm-cli.js" /var/packages/homebridge/target/app/lib/node_modules/npm/bin/npm-cli.js; do
+  [ -f "$f" ] && { NPMCLI="$f"; break; }
+done
+[ -n "$NPMCLI" ] || NPMCLI=$(find /volume1/@appstore /var/packages/homebridge/target /volume1/homebridge -name npm-cli.js -path '*npm/bin/*' 2>/dev/null | head -1)
+[ -n "$NPMCLI" ] || { echo "Non trovo npm."; exit 1; }
+echo "npm: $NPMCLI"
+sudo -u "$HBUSER" env HOME="$STORAGE" npm_config_cache=/tmp/hb-npm-cache PATH="$NODEDIR:$PATH" "$NODE" "$NPMCLI" install --omit=dev --no-audit --no-fund /tmp/homebridge-termostato.tgz
 rm -f /tmp/homebridge-termostato.tgz
 
 # 4. Abbinamenti fatti col programma di prova (solo la prima volta)
@@ -38,7 +45,7 @@ if [ -d "$PROVA" ] && [ ! -d "$STORAGE/termostato-matter" ]; then
 fi
 
 # 5. Configurazione
-sudo -u "$HBUSER" "$NODE" "$QUI/scripts/configura.mjs" "$STORAGE/config.json"
+sudo -u "$HBUSER" "$NODE" "$STORAGE/node_modules/homebridge-termostato/scripts/configura.mjs" "$STORAGE/config.json"
 
 # 6. Strada verso la rete Thread (subito; all'avvio con l'Utilità di pianificazione)
 sh -c "$(grep -v '^sleep' "$QUI/scripts/rotta-thread.sh")" && echo "Strada Thread attiva."
@@ -46,3 +53,9 @@ sh -c "$(grep -v '^sleep' "$QUI/scripts/rotta-thread.sh")" && echo "Strada Threa
 # 7. Riavvio
 echo "Riavvio Homebridge..."
 synopkg restart homebridge >/dev/null 2>&1 && echo "Fatto." || echo "Riavvia Homebridge dall'interfaccia web."
+
+echo ""
+echo "Comando per l'attività all'avvio in DSM (utente root):"
+echo "  sh $STORAGE/node_modules/homebridge-termostato/scripts/rotta-thread.sh"
+echo ""
+echo "Ora puoi cancellare /volume1/Download/prova e la cartella di installazione."

@@ -24,8 +24,8 @@ Impianto attuale: Salotto e Studio, sensori IKEA TIMMERFLOTTE (Thread) e relè S
 1. Copia la cartella `homebridge-termostato` in `/volume1/Download/`
 2. In SSH: `cd /volume1/Download/homebridge-termostato && sudo sh scripts/installa.sh`
 3. Nell'interfaccia di Homebridge compare il bridge "Termostato": aggiungilo in Casa col suo codice QR
-4. Strada Thread all'avvio: DSM → Pannello di controllo → Utilità di pianificazione → Crea → Attività attivata → Script definito dall'utente; evento "Avvio", utente "root", comando:
-   `sh /volume1/Download/homebridge-termostato/scripts/rotta-thread.sh`
+4. Strada Thread all'avvio: DSM → Pannello di controllo → Utilità di pianificazione → Crea → Attività attivata → Script definito dall'utente; evento "Avvio", utente "root", comando: quello stampato alla fine dell'installazione
+5. Le cartelle in `Download` (installazione e programma di prova) si possono cancellare
 
 Programma, abbinamenti e parametri: Homebridge → Plugin → Termostato Matter → Impostazioni.
 
