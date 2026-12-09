@@ -436,12 +436,32 @@ function aggiorna(s) {
     for (const fn of ascoltatori) fn(s);
 }
 
+// Il plugin invia lo stato almeno ogni 30 s. EventSource riprova da solo dopo un'interruzione,
+// ma si arrende per sempre se riceve una risposta sbagliata (es. durante un riavvio) e Safari
+// a volte lo lascia fermo dopo lo stop dell'iPad: in quei casi si riparte da capo.
+const SILENZIO_MS = 90_000;
+let fonte = null, ultimoMessaggio = Date.now(), timerRiprova = null;
 function collega() {
-    const ev = new EventSource("/api/eventi");
+    clearTimeout(timerRiprova);
+    fonte?.close();
+    const ev = fonte = new EventSource("/api/eventi");
+    ultimoMessaggio = Date.now();
     ev.onopen = () => document.body.classList.remove("scollegato");
-    ev.onmessage = e => { document.body.classList.remove("scollegato"); aggiorna(JSON.parse(e.data)); };
-    ev.onerror = () => document.body.classList.add("scollegato"); // EventSource riprova da solo
+    ev.onmessage = e => {
+        ultimoMessaggio = Date.now();
+        document.body.classList.remove("scollegato");
+        aggiorna(JSON.parse(e.data));
+    };
+    ev.onerror = () => {
+        document.body.classList.add("scollegato");
+        if (ev.readyState === EventSource.CLOSED) timerRiprova = setTimeout(collega, 5000);
+    };
 }
+function controllaCollegamento() {
+    if (Date.now() - ultimoMessaggio > SILENZIO_MS) { document.body.classList.add("scollegato"); collega(); }
+}
+setInterval(controllaCollegamento, 15_000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) controllaCollegamento(); });
 collega();
 
 // ---------- Dettaglio zona ---------- 

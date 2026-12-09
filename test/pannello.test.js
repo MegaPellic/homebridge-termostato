@@ -69,6 +69,25 @@ test("errori", async () => {
     assert.equal((await fetch(url + "/api/nulla")).status, 404);
 });
 
+test("comandi solo come JSON e dalla pagina stessa", async () => {
+    chiamate.length = 0;
+    const testo = await fetch(url + "/api/vacanza", { method: "POST", headers: { "Content-Type": "text/plain" }, body: '{"attiva":true}' });
+    assert.equal(testo.status, 415);
+    const senza = await fetch(url + "/api/vacanza", { method: "POST", body: '{"attiva":true}' });
+    assert.equal(senza.status, 415);
+    const altra = await fetch(url + "/api/vacanza", { method: "POST", headers: { "Content-Type": "application/json", Origin: "http://cattivo.example" }, body: '{"attiva":true}' });
+    assert.equal(altra.status, 403);
+    assert.deepEqual(chiamate, []);
+    const stessa = await fetch(url + "/api/vacanza", { method: "POST", headers: { "Content-Type": "application/json; charset=utf-8", Origin: url }, body: '{"attiva":true}' });
+    assert.equal(stessa.status, 200);
+    const lettura = await fetch(url + "/api/stato", { headers: { Origin: "http://cattivo.example" } });
+    assert.equal(lettura.status, 403);
+    // Un sito che si fa risolvere nell'indirizzo del NAS (DNS rebinding) ha un nome non di casa
+    const http = await import("node:http");
+    const stato = await new Promise(ok => http.get(url + "/api/stato", { headers: { Host: "cattivo.example:18788" } }, r => { r.resume(); ok(r.statusCode); }));
+    assert.equal(stato, 403);
+});
+
 test("vacanza", async () => {
     chiamate.length = 0;
     assert.equal((await post("/api/vacanza", '{"attiva":true}')).status, 200);

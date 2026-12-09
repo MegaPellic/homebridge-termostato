@@ -4,6 +4,7 @@ import { Zona } from "../lib/zone.js";
 import { applicaComando, statoZona } from "../lib/comandi.js";
 import { normalizza } from "../lib/schedule.js";
 import { avviaPannello } from "../lib/pannello.js";
+import { controllaProgramma } from "../lib/programmi.js";
 
 const NOMI = ["Soggiorno", "Camera", "Studio", "Cucina", "Bagno", "Cameretta"];
 const n = Math.max(1, Math.min(6, Number(process.argv[2]) || 3));
@@ -30,7 +31,7 @@ const finta = {
     salvaProgramma(id, programma) {
         const z = zone.get(id);
         if (!z) throw Object.assign(new Error("zona non trovata"), { codice: 404 });
-        if (!programma || typeof programma !== "object") throw Object.assign(new Error("programma non valido"), { codice: 400 });
+        controllaProgramma(programma);
         z.zona.programma = normalizza(programma);
         console.log(`${z.conf.nome}: fasce salvate`, JSON.stringify(z.zona.programma));
         this.ciclo();
