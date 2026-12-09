@@ -71,4 +71,12 @@ test("statoZona espone boost, limiti, programma e modifica", () => {
     assert.equal(typeof s.prossimo.alle, "string");
     assert.equal(s.sensore, "1");
     assert.equal(s.releId, "2");
+    assert.equal(s.umidita, null);
+});
+
+test("statoZona espone l'umidità del sensore", () => {
+    const zona = nuova();
+    zona.umidita = 48.4;
+    const s = statoZona({ zona, conf: { id: "s", nome: "S" }, releAcceso: false }, ORA, false);
+    assert.equal(s.umidita, 48);
 });

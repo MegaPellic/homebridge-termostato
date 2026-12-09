@@ -13,6 +13,7 @@ NOMI.slice(0, n).forEach((nome, i) => {
     const id = nome.toLowerCase();
     const zona = new Zona({ id, nome }, i === 2 ? { modo: "spento" } : {});
     zona.nuovaLettura(17.5 + i * 0.8);
+    zona.umidita = [48, 62, 35, 71, 55, 40][i];
     zone.set(id, { zona, conf: { id, nome }, releAcceso: false });
 });
 

@@ -72,6 +72,11 @@
   .tessera .val { font: 600 34px -apple-system, sans-serif; fill: var(--testo); }
   .tessera .fonte { font: 600 11px -apple-system, sans-serif; letter-spacing: 1px; fill: var(--tenue); }
   .tessera.spenta .val, .tessera.spenta .fonte { fill: var(--spento); }
+  .umid { color: var(--tenue); }
+  .umid text { fill: currentColor; font-weight: 600; font-family: -apple-system, sans-serif; }
+  .tessera .umid text { font-size: 12px; }
+  .tessera.calda .umid { color: var(--calda-fonte); }
+  #g-umid text { font-size: 16px; }
   .modi { display: flex; gap: 8px; }
   .modi button { border: 0; font-size: 13px; padding: 7px 14px; border-radius: 99px; font-weight: 600; background: var(--pill); color: var(--pill-testo); cursor: pointer; }
   .modi button.on { background: var(--pill-on); color: var(--pill-on-testo); }
@@ -217,6 +222,7 @@
           <path id="g-arco" fill="none" stroke="url(#g-grad)" stroke-width="22" stroke-linecap="round"/>
           <circle id="g-attuale" r="5"/>
           <circle id="g-pomello" r="15" fill="#fff" stroke="rgba(0,0,0,.08)" style="filter: drop-shadow(0 2px 4px rgba(0,0,0,.3))"/>
+          <g class="umid" id="g-umid"></g>
           <text id="g-val" x="150" y="162" text-anchor="middle"></text>
           <text id="g-fonte" x="150" y="194" text-anchor="middle"></text>
           <text class="g-scala" id="g-min" x="62" y="262" text-anchor="middle"></text>
@@ -296,6 +302,33 @@ function arco(cx, cy, r, a0, a1) {
 }
 const INIZIO = 135; // l'arco parte in basso a sinistra e gira di 270° in senso orario
 
+// Umidità: goccia a filo che si riempie in base al valore, seguita dalla percentuale, centrata su cx
+const GOCCIA = "M12 3c3.6 4.3 6 7.6 6 10.8A6 6 0 0 1 6 13.8C6 10.6 8.4 7.3 12 3z"; // da y 3 a y 19,8
+let nGocce = 0;
+function disegnaUmidita(g, umidita, cx, base, scala) {
+    if (!Number.isFinite(umidita)) { g.innerHTML = ""; g.dataset.v = ""; return; }
+    if (g.dataset.v === String(umidita) && g.dataset.cx === String(cx)) return;
+    g.dataset.v = umidita; g.dataset.cx = cx;
+    const id = g.dataset.clip || (g.dataset.clip = `goccia-${++nGocce}`);
+    const livello = 19.8 - 16.8 * Math.max(0, Math.min(100, umidita)) / 100;
+    const lato = 24 * scala;
+    g.innerHTML = `
+      <g class="ic">
+        <clipPath id="${id}"><path d="${GOCCIA}"/></clipPath>
+        <rect x="0" y="${livello.toFixed(2)}" width="24" height="24" fill="currentColor" clip-path="url(#${id})"/>
+        <path d="${GOCCIA}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+      </g>
+      <text>${umidita}%</text>`;
+    const testo = g.querySelector("text");
+    const larg = testo.getComputedTextLength();
+    const spazio = 3 * scala;
+    const tot = lato * 0.5 + spazio + larg;               // la goccia va da x 6 a x 18 del suo riquadro di 24
+    const x0 = cx - tot / 2;
+    g.querySelector(".ic").setAttribute("transform", `translate(${(x0 - lato * 0.25).toFixed(2)} ${(base - lato * 0.825).toFixed(2)}) scale(${scala})`);
+    testo.setAttribute("x", (x0 + lato * 0.5 + spazio).toFixed(2));
+    testo.setAttribute("y", base);
+}
+
 // "Spento" solo se la zona è davvero in antigelo (Boost e Vacanza hanno la precedenza)
 const mostraSpento = z => z.modo === "spento" && z.fonte === "antigelo";
 
@@ -352,6 +385,7 @@ function creaTessera(z) {
         <svg class="anello" viewBox="0 0 140 128" preserveAspectRatio="xMidYMid meet">
           <path class="pista" fill="none" stroke-width="10" stroke-linecap="round" d="${arco(70, 68, 56, INIZIO, INIZIO + 270)}"/>
           <path class="arco" fill="none" stroke-width="10" stroke-linecap="round"/>
+          <g class="umid"></g>
           <text class="val" x="70" y="76" text-anchor="middle"></text>
           <text class="fonte" x="70" y="96" text-anchor="middle"></text>
         </svg>
@@ -385,6 +419,7 @@ function aggiornaTessera(el, z) {
     if (spenta) a.setAttribute("d", "");
     else a.setAttribute("d", arco(70, 68, 56, INIZIO, INIZIO + Math.max(.5, angolo(z.obiettivo, z.limiti.min, z.limiti.max))));
     el.querySelector(".val").textContent = spenta ? "—" : gradi(z.obiettivo);
+    disegnaUmidita(el.querySelector(".umid"), z.umidita, 70, 38, 0.62);
     el.querySelector(".fonte").textContent = spenta ? "SPENTO" : etichettaFonte(z.fonte);
     const [bAuto, bMan, bTerzo] = el.querySelectorAll(".modi button");
     bAuto.classList.toggle("on", z.modo === "auto");
@@ -505,6 +540,7 @@ function disegnaGhiera(z, valore) {
     const modificata = tira !== null && z.modo === "auto" && valore !== z.obiettivo;
     $("g-fonte").textContent = spento ? `ANTIGELO ${gradi(z.antigelo)}` : modificata ? "MODIFICATA" : etichettaFonte(z.fonte);
     $("g-min").textContent = gradi(min); $("g-max").textContent = gradi(max);
+    disegnaUmidita($("g-umid"), z.umidita, CX, 92, 0.95);
     $("ghiera").classList.toggle("ferma", spento);
 }
 
