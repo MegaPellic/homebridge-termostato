@@ -9,7 +9,7 @@ test("consente solo la rete di casa", () => {
 });
 
 test("nomi con cui si raggiunge il pannello", () => {
-    for (const h of ["192.168.1.200:18788", "[fd09::10]:18788", "[::1]:18788", "localhost:18788", "pellicnas:18788",
-        "pellicnas.local:18788", "nas.lan", "nas.home.arpa:18788", "127.0.0.1"]) assert.equal(nomeLocale(h), true, h);
+    for (const h of ["192.168.0.10:18788", "[fd09::10]:18788", "[::1]:18788", "localhost:18788", "nas:18788",
+        "nas.local:18788", "nas.lan", "nas.home.arpa:18788", "127.0.0.1"]) assert.equal(nomeLocale(h), true, h);
     for (const h of ["cattivo.example:18788", "nas.example.com", "", undefined]) assert.equal(nomeLocale(h), false, String(h));
 });
