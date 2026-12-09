@@ -49,6 +49,16 @@ class TestAnnunci(unittest.TestCase):
         self.assertEqual(m.scegli(["fe80::b", "fe80::a"], "fe80::c"), "fe80::a")
         self.assertEqual(m.scegli(["fe80::b"], None), "fe80::b")
 
+    def test_non_tocca_rete_locale(self):
+        locale = "fd09:a3db:f757::/64 dev eth0  proto kernel  metric 256  expires 7043sec pref medium\n"
+        self.assertIsNone(m.da_impostare(["fe80::6b4:feff:fe8d:de9a"], locale))
+
+    def test_da_impostare(self):
+        attuale = "fd9f:2814:e209::/64 via fe80::a dev eth0  metric 1024  pref medium\n"
+        self.assertIsNone(m.da_impostare(["fe80::a", "fe80::b"], attuale))
+        self.assertEqual(m.da_impostare(["fe80::b"], attuale), "fe80::b")
+        self.assertEqual(m.da_impostare(["fe80::b"], ""), "fe80::b")
+
 
 class TestLanciatore(unittest.TestCase):
     def test_ripiego_se_python_non_trova_annunci(self):

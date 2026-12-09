@@ -70,10 +70,20 @@ def ascolta(scheda):
     return trovati
 
 
-def router_attuale(prefisso):
-    out = subprocess.run(["ip", "-6", "route", "show", prefisso], stdout=subprocess.PIPE, universal_newlines=True).stdout
-    trovato = re.search(r"via (\S+)", out)
-    return trovato.group(1) if trovato else None
+def da_impostare(routers, strade):
+    """Router da impostare per un prefisso, o None se non va toccato.
+    strade: uscita di `ip -6 route show <prefisso>`. Una strada senza "via" è una rete
+    a cui il NAS è collegato direttamente (es. la rete locale del router): non si tocca."""
+    if strade.strip() and "via" not in strade:
+        return None
+    trovato = re.search(r"via (\S+)", strade)
+    attuale = trovato.group(1) if trovato else None
+    router = scegli(routers, attuale)
+    return None if router == attuale else router
+
+
+def strade_di(prefisso):
+    return subprocess.run(["ip", "-6", "route", "show", prefisso], stdout=subprocess.PIPE, universal_newlines=True).stdout
 
 
 def main(argomenti):
@@ -81,11 +91,12 @@ def main(argomenti):
     schede = [a for a in argomenti if not a.startswith("--")]
     scheda = schede[0] if schede else "eth0"
     for prefisso, routers in ascolta(scheda).items():
-        attuale = router_attuale(prefisso)
-        router = scegli(routers, attuale)
+        strade = strade_di(prefisso)
+        router = da_impostare(routers, strade)
         if prova:
-            print("{} via {} (attuale: {}, annunciato da: {})".format(prefisso, router, attuale, ", ".join(routers)))
-        elif router != attuale:
+            azione = "imposterei via {}".format(router) if router else "nessuna modifica"
+            print("{}: {} (attuale: {}; annunciato da: {})".format(prefisso, azione, strade.strip() or "nessuna", ", ".join(routers)))
+        elif router:
             subprocess.run(["ip", "-6", "route", "replace", prefisso, "via", router, "dev", scheda], check=True)
             print("Strada Thread: {} via {}".format(prefisso, router))
 
