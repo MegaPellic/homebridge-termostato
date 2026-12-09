@@ -1,1 +1,306 @@
-<!DOCTYPE html><title>Termostati</title>
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Termostati">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="icona.png">
+<title>Termostati</title>
+<style>
+  :root {
+    --fondo: #f2f2f7; --tessera: #fff; --testo: #1d1d1f; --tenue: #86868b; --pista: #f2f2f7; --arco: #ff9500;
+    --pill: #f2f2f7; --pill-testo: #1d1d1f; --pill-on: #1d1d1f; --pill-on-testo: #fff;
+    --scheda: #fff; --gruppo: #f2f2f7; --linea: #e5e5ea; --velo: rgba(0,0,0,.12);
+    --calda-fondo: linear-gradient(160deg, #ff9f0a, #ff6a00); --calda-testo: #fff; --calda-stato: #fff;
+    --calda-pista: rgba(255,255,255,.3); --calda-arco: #fff; --calda-fonte: rgba(255,255,255,.85);
+    --calda-pill: rgba(255,255,255,.25); --calda-pill-testo: #fff; --calda-pill-on: #fff; --calda-pill-on-testo: #ff6a00;
+    --calda-bordo: none;
+    --fiamma: radial-gradient(ellipse at 50% 70%, #fff2b0, #ffb000 55%, transparent 75%);
+    --spento: #c7c7cc;
+    --accento: #ff6a00;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fondo: #000; --tessera: #1c1c1e; --testo: #fff; --tenue: #8e8e93; --pista: #2c2c2e; --arco: #8e8e93;
+      --pill: #2c2c2e; --pill-testo: #ebebf5; --pill-on: #ebebf5; --pill-on-testo: #000;
+      --scheda: #1c1c1e; --gruppo: #2c2c2e; --linea: #3a3a3c; --velo: rgba(0,0,0,.5);
+      --calda-fondo: linear-gradient(160deg, #3a2000, #1a0d00); --calda-testo: #fff; --calda-stato: #ffb340;
+      --calda-pista: rgba(255,159,10,.18); --calda-arco: #ff9f0a; --calda-fonte: #ffb340;
+      --calda-pill: rgba(255,159,10,.15); --calda-pill-testo: #ffd9a0; --calda-pill-on: #ff9f0a; --calda-pill-on-testo: #000;
+      --calda-bordo: inset 0 0 0 1px rgba(255,159,10,.3);
+      --fiamma: radial-gradient(ellipse at 50% 70%, #ffcf60, #ff7a00 55%, transparent 75%);
+      --spento: #636366;
+      --accento: #ff9f0a;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+  body { background: var(--fondo); color: var(--testo); font-family: -apple-system, "SF Pro Display", "Helvetica Neue", sans-serif;
+         -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  button { font: inherit; color: inherit; }
+
+  /* ---------- Schermata principale ---------- */
+  #pannello { height: 100dvh; display: flex; flex-direction: column;
+              padding: max(28px, env(safe-area-inset-top)) max(40px, env(safe-area-inset-right)) max(32px, env(safe-area-inset-bottom)) max(40px, env(safe-area-inset-left)); }
+  .testa { display: flex; align-items: center; gap: 24px; margin-bottom: 24px; }
+  .testa .ora { font-size: 44px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .testa .info { font-size: 16px; color: var(--tenue); flex: 1; }
+  .vacanza { display: flex; align-items: center; gap: 12px; font-size: 16px; font-weight: 600; cursor: pointer; }
+  .interr { width: 51px; height: 31px; border-radius: 99px; background: var(--pista); position: relative; transition: background .2s; flex: none; border: 0; padding: 0; cursor: pointer; }
+  .interr::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff;
+                   box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: left .2s; }
+  .interr.on { background: #ff9500; } .interr.on::after { left: 22px; }
+
+  #griglia { flex: 1; display: grid; gap: 24px; min-height: 0; }
+  .tessera { position: relative; overflow: hidden; isolation: isolate; border-radius: 22px; background: var(--tessera);
+             padding: 20px 22px 18px; display: flex; flex-direction: column; align-items: center; cursor: pointer; min-height: 0;
+             transition: transform .15s; }
+  .tessera:active { transform: scale(.985); }
+  .tessera > .cont { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; width: 100%; height: 100%; min-height: 0; }
+  .tessera .nome { align-self: flex-start; font-weight: 600; font-size: 19px; }
+  .tessera .stato { align-self: flex-start; font-size: 14px; color: var(--tenue); margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .tessera svg.anello { flex: 1; min-height: 0; width: 100%; margin: 8px 0; }
+  .tessera .pista { stroke: var(--pista); }
+  .tessera .arco { stroke: var(--arco); transition: stroke-dasharray .3s; }
+  .tessera .val { font: 600 34px -apple-system, sans-serif; fill: var(--testo); }
+  .tessera .fonte { font: 600 11px -apple-system, sans-serif; letter-spacing: 1px; fill: var(--tenue); }
+  .tessera.spenta .val, .tessera.spenta .fonte { fill: var(--spento); }
+  .modi { display: flex; gap: 8px; }
+  .modi button { border: 0; font-size: 13px; padding: 7px 14px; border-radius: 99px; font-weight: 600; background: var(--pill); color: var(--pill-testo); cursor: pointer; }
+  .modi button.on { background: var(--pill-on); color: var(--pill-on-testo); }
+
+  .tessera.calda { background: var(--calda-fondo); box-shadow: var(--calda-bordo); color: var(--calda-testo); }
+  .tessera.calda .stato { color: var(--calda-stato); }
+  .tessera.calda .pista { stroke: var(--calda-pista); }
+  .tessera.calda .arco { stroke: var(--calda-arco); }
+  .tessera.calda .val { fill: var(--calda-testo); }
+  .tessera.calda .fonte { fill: var(--calda-fonte); }
+  .tessera.calda .modi button { background: var(--calda-pill); color: var(--calda-pill-testo); }
+  .tessera.calda .modi button.on { background: var(--calda-pill-on); color: var(--calda-pill-on-testo); }
+
+  /* Fiamme: solo sulle tessere con il convettore acceso */
+  .fuoco { position: absolute; inset: 0; z-index: 1; pointer-events: none; display: none; }
+  .tessera.calda .fuoco { display: block; }
+  .f { position: absolute; bottom: -30%; border-radius: 50% 50% 45% 45% / 60% 60% 40% 40%; filter: blur(14px); opacity: 0;
+       background: var(--fiamma); will-change: transform, opacity;
+       animation-timing-function: ease-in; animation-iteration-count: 1; animation-fill-mode: forwards; }
+  @keyframes sale { 0% { transform: translateY(0) scale(1); opacity: 0; } 20% { opacity: var(--forza, .9); }
+                    100% { transform: translateY(var(--sale, -75%)) translateX(var(--deriva, 0)) scale(.4, .8); opacity: 0; } }
+
+  /* Connessione persa */
+  #connessione { position: fixed; inset: 0; z-index: 50; display: none; place-items: center; background: var(--velo);
+                 -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  #connessione div { background: var(--scheda); padding: 14px 22px; border-radius: 99px; font-weight: 600; font-size: 15px;
+                     box-shadow: 0 8px 30px rgba(0,0,0,.15); }
+  body.scollegato #connessione { display: grid; }
+
+  /* Messaggi brevi */
+  #avviso-breve { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 20px); opacity: 0; z-index: 60;
+                  background: var(--testo); color: var(--fondo); padding: 12px 20px; border-radius: 99px; font-size: 15px; font-weight: 600;
+                  transition: opacity .25s, transform .25s; pointer-events: none; }
+  #avviso-breve.si { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<div id="pannello">
+  <div class="testa">
+    <div class="ora" id="ora">--:--</div>
+    <div class="info" id="info"></div>
+    <div class="vacanza" id="vacanza">Vacanza <button class="interr" id="vacanza-int" aria-label="Vacanza"></button></div>
+  </div>
+  <div id="griglia"></div>
+</div>
+<div id="connessione"><div>Connessione persa, riprovo…</div></div>
+<div id="avviso-breve"></div>
+
+<script type="module">
+import { colonne, coloreTemp, pezziGiorno, etichettaFonte, gradi, oraBreve, angolo, daAngolo, giornoDi, GIORNI } from "./logica.js";
+
+const $ = id => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+let stato = null;
+
+// ---------- Utilità ----------
+async function invia(percorso, corpo) {
+    const r = await fetch(percorso, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.errore || `errore ${r.status}`);
+    aggiorna(j);
+    return j;
+}
+let timerAvviso;
+function avvisa(testo) {
+    $("avviso-breve").textContent = testo;
+    $("avviso-breve").classList.add("si");
+    clearTimeout(timerAvviso);
+    timerAvviso = setTimeout(() => $("avviso-breve").classList.remove("si"), 4000);
+}
+async function comando(id, cmd) {
+    try { await invia(`/api/zona/${encodeURIComponent(id)}`, cmd); }
+    catch (e) { avvisa(`Comando non riuscito: ${e.message}`); if (stato) aggiorna(stato); }
+}
+
+/** Arco SVG da angolo a0 ad a1 (gradi sul cerchio) su un cerchio (cx, cy, r). */
+function arco(cx, cy, r, a0, a1) {
+    const p = a => [cx + r * Math.cos(a * Math.PI / 180), cy + r * Math.sin(a * Math.PI / 180)];
+    const [x0, y0] = p(a0), [x1, y1] = p(a1);
+    return `M${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+}
+const INIZIO = 135; // l'arco parte in basso a sinistra e gira di 270° in senso orario
+
+function statoTesto(z) {
+    const t = gradi(z.temperatura);
+    if (z.modo === "spento") return `Spento · ${t}`;
+    return z.rele ? `● Riscalda · ${t}` : `Fermo · ${t}`;
+}
+
+// ---------- Fiamme ----------
+const caso = (a, b) => a + Math.random() * (b - a);
+function accendi(f) {
+    if (document.hidden || !f.closest(".calda")) { f.dataset.ferma = "1"; return; }
+    f.dataset.ferma = "";
+    const w = caso(28, 55);
+    f.style.width = w + "%";
+    f.style.height = caso(45, 75) + "%";
+    f.style.left = caso(-10, 100 - w + 10) + "%";
+    f.style.setProperty("--sale", caso(-55, -95) + "%");
+    f.style.setProperty("--deriva", caso(-15, 15) + "%");
+    f.style.setProperty("--forza", caso(.55, 1).toFixed(2));
+    f.style.animationDuration = caso(2.8, 5.5) + "s";
+    f.style.animationName = "none"; void f.offsetWidth; f.style.animationName = "sale";
+}
+function creaFuoco() {
+    const fuoco = document.createElement("div");
+    fuoco.className = "fuoco";
+    for (let i = 0; i < 5; i++) {
+        const f = document.createElement("div");
+        f.className = "f";
+        f.dataset.ferma = "1";
+        f.addEventListener("animationend", () => setTimeout(() => accendi(f), caso(0, 600)));
+        fuoco.append(f);
+    }
+    return fuoco;
+}
+function ravviva(tessera) {
+    for (const f of tessera.querySelectorAll(".f")) if (f.dataset.ferma === "1") setTimeout(() => accendi(f), caso(0, 2500));
+}
+document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) document.querySelectorAll(".tessera.calda").forEach(ravviva);
+});
+
+// ---------- Tessere ----------
+const tessere = new Map();
+function creaTessera(z) {
+    const el = document.createElement("div");
+    el.className = "tessera";
+    el.dataset.id = z.id;
+    el.innerHTML = `
+      <div class="cont">
+        <div class="nome"></div><div class="stato"></div>
+        <svg class="anello" viewBox="0 0 140 128" preserveAspectRatio="xMidYMid meet">
+          <path class="pista" fill="none" stroke-width="10" stroke-linecap="round" d="${arco(70, 68, 56, INIZIO, INIZIO + 270)}"/>
+          <path class="arco" fill="none" stroke-width="10" stroke-linecap="round"/>
+          <text class="val" x="70" y="76" text-anchor="middle"></text>
+          <text class="fonte" x="70" y="96" text-anchor="middle"></text>
+        </svg>
+        <div class="modi">
+          <button data-cmd="auto">AUTO</button><button data-cmd="manuale">Manuale</button><button data-cmd="terzo"></button>
+        </div>
+      </div>`;
+    el.prepend(creaFuoco());
+    el.querySelector(".modi").addEventListener("click", e => {
+        const b = e.target.closest("button"); if (!b) return;
+        e.stopPropagation();
+        const zona = stato.zone.find(x => x.id === z.id);
+        if (b.dataset.cmd === "terzo") {
+            if (zona.modo === "spento") return apriDettaglio(z.id);
+            return comando(z.id, { boost: !zona.boost.attivo });
+        }
+        comando(z.id, { modo: b.dataset.cmd });
+    });
+    el.addEventListener("click", () => apriDettaglio(z.id));
+    return el;
+}
+function aggiornaTessera(el, z) {
+    const spenta = z.modo === "spento";
+    const calda = z.rele === true;
+    const eraCalda = el.classList.contains("calda");
+    el.classList.toggle("calda", calda);
+    el.classList.toggle("spenta", spenta);
+    el.querySelector(".nome").textContent = z.nome;
+    el.querySelector(".stato").textContent = statoTesto(z);
+    const a = el.querySelector(".arco");
+    if (spenta) a.setAttribute("d", "");
+    else a.setAttribute("d", arco(70, 68, 56, INIZIO, INIZIO + Math.max(.5, angolo(z.obiettivo, z.limiti.min, z.limiti.max))));
+    el.querySelector(".val").textContent = spenta ? "—" : gradi(z.obiettivo);
+    el.querySelector(".fonte").textContent = spenta ? "SPENTO" : etichettaFonte(z.fonte);
+    const [bAuto, bMan, bTerzo] = el.querySelectorAll(".modi button");
+    bAuto.classList.toggle("on", z.modo === "auto");
+    bMan.classList.toggle("on", z.modo === "manuale");
+    bTerzo.textContent = spenta ? "Spento" : "Boost";
+    bTerzo.classList.toggle("on", spenta || z.boost.attivo);
+    if (calda && !eraCalda) ravviva(el);
+}
+
+function aggiornaGriglia() {
+    const g = $("griglia");
+    const n = stato.zone.length;
+    const col = colonne(n);
+    g.style.gridTemplateColumns = `repeat(${col}, 1fr)`;
+    g.style.gridTemplateRows = `repeat(${Math.ceil(n / col)}, 1fr)`;
+    const visti = new Set();
+    stato.zone.forEach((z, i) => {
+        let el = tessere.get(z.id);
+        if (!el) { el = creaTessera(z); tessere.set(z.id, el); }
+        if (g.children[i] !== el) g.insertBefore(el, g.children[i] ?? null);
+        aggiornaTessera(el, z);
+        visti.add(z.id);
+    });
+    for (const [id, el] of tessere) if (!visti.has(id)) { el.remove(); tessere.delete(id); }
+}
+
+function aggiornaTesta() {
+    $("vacanza-int").classList.toggle("on", !!stato.vacanza);
+    const prossimi = stato.zone.filter(z => z.prossimo && z.modo === "auto").map(z => z.prossimo.alle).sort();
+    $("info").textContent = stato.vacanza ? "Vacanza attiva" : prossimi.length ? `Prossimo cambio ${oraBreve(prossimi[0])}` : "";
+}
+function orologio() {
+    $("ora").textContent = new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+}
+orologio();
+setInterval(orologio, 15_000);
+
+$("vacanza").addEventListener("click", async () => {
+    try { await invia("/api/vacanza", { attiva: !stato.vacanza }); }
+    catch (e) { avvisa(`Vacanza non cambiata: ${e.message}`); }
+});
+
+// ---------- Stato dal plugin ----------
+const ascoltatori = [];
+function aggiorna(s) {
+    stato = s;
+    aggiornaTesta();
+    aggiornaGriglia();
+    for (const fn of ascoltatori) fn(s);
+}
+
+function collega() {
+    const ev = new EventSource("/api/eventi");
+    ev.onopen = () => document.body.classList.remove("scollegato");
+    ev.onmessage = e => { document.body.classList.remove("scollegato"); aggiorna(JSON.parse(e.data)); };
+    ev.onerror = () => document.body.classList.add("scollegato"); // EventSource riprova da solo
+}
+collega();
+
+// ---------- Dettaglio zona ed editor (vedi sotto) ----------
+function apriDettaglio(id) {}
+</script>
+</body>
+</html>
