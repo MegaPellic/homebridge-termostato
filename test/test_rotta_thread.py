@@ -1,11 +1,13 @@
 import importlib.util
 import ipaddress
 import os
+import sys
 import struct
 import subprocess
 import tempfile
 import unittest
 
+sys.dont_write_bytecode = True  # niente __pycache__ dentro scripts/ (finirebbe nel pacchetto)
 QUI = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("rotta_thread", os.path.join(QUI, "..", "scripts", "rotta-thread.py"))
 m = importlib.util.module_from_spec(spec)
