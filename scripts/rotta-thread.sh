@@ -1,8 +1,13 @@
 #!/bin/sh
-# Strada IPv6 verso la rete Thread (HomePod mini come border router).
-# Il kernel del Synology non la impara da solo: va aggiunta a ogni avvio.
-# Se cambi o resetti l'HomePod, aggiorna i due valori con:  netstat -rn -f inet6 | grep fd   (dal Mac)
+# Strada IPv6 verso la rete Thread (HomePod/Apple TV come border router).
+# Il kernel del Synology non la impara da solo: rotta-thread.py la scopre dagli annunci dei router.
+# Da lanciare come root all'avvio (ATTESA=30) e ogni 5 minuti.
+# Valori di ripiego, usati solo se lo script Python non funziona e la strada manca:
 PREFISSO="fd9f:2814:e209::/64"
 HOMEPOD="fe80::1c66:4f0e:36c:9fda"
-sleep 30
-ip -6 route replace "$PREFISSO" via "$HOMEPOD" dev eth0
+QUI="$(dirname "$0")"
+sleep "${ATTESA:-0}"
+if command -v python3 >/dev/null 2>&1 && python3 "$QUI/rotta-thread.py" eth0; then
+  exit 0
+fi
+ip -6 route show "$PREFISSO" | grep -q via || ip -6 route replace "$PREFISSO" via "$HOMEPOD" dev eth0

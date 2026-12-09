@@ -14,7 +14,7 @@
     "homebridge": "^1.8.0 || ^2.0.0-beta.0"
   },
   "scripts": {
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js && python3 test/test_rotta_thread.py"
   },
   "files": ["index.js", "lib", "homebridge-ui", "config.schema.json", "scripts", "README.md"],
   "dependencies": {

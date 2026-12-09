@@ -47,15 +47,16 @@ fi
 # 5. Configurazione
 sudo -u "$HBUSER" "$NODE" "$STORAGE/node_modules/homebridge-termostato/scripts/configura.mjs" "$STORAGE/config.json"
 
-# 6. Strada verso la rete Thread (subito; all'avvio con l'Utilità di pianificazione)
-sh -c "$(grep -v '^sleep' "$QUI/scripts/rotta-thread.sh")" && echo "Strada Thread attiva."
+# 6. Strada verso la rete Thread (subito; poi con l'Utilità di pianificazione)
+sh "$QUI/scripts/rotta-thread.sh" && echo "Strada Thread attiva."
 
 # 7. Riavvio
 echo "Riavvio Homebridge..."
 synopkg restart homebridge >/dev/null 2>&1 && echo "Fatto." || echo "Riavvia Homebridge dall'interfaccia web."
 
 echo ""
-echo "Comando per l'attività all'avvio in DSM (utente root):"
-echo "  sh $STORAGE/node_modules/homebridge-termostato/scripts/rotta-thread.sh"
+echo "Attività da creare in DSM (Utilità di pianificazione, utente root):"
+echo "  Attivata, evento Avvio:          ATTESA=30 sh $STORAGE/node_modules/homebridge-termostato/scripts/rotta-thread.sh"
+echo "  Programmata, ogni 5 minuti:      sh $STORAGE/node_modules/homebridge-termostato/scripts/rotta-thread.sh"
 echo ""
 echo "Ora puoi cancellare /volume1/Download/prova e la cartella di installazione."
