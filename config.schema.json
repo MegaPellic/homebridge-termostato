@@ -10,6 +10,7 @@
       "name": { "title": "Nome", "type": "string", "default": "Termostato" },
       "schedaRete": { "title": "Scheda di rete", "type": "string", "default": "eth0" },
       "portaApi": { "title": "Porta API locale", "type": "integer", "default": 18787 },
+      "portaPannello": { "title": "Porta del pannello iPad", "type": "integer", "default": 18788 },
       "parametri": {
         "title": "Parametri",
         "type": "object",

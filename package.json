@@ -16,7 +16,7 @@
   "scripts": {
     "test": "node --test test/*.test.js && python3 test/test_rotta_thread.py"
   },
-  "files": ["index.js", "lib", "homebridge-ui", "config.schema.json", "scripts", "README.md"],
+  "files": ["index.js", "lib", "homebridge-ui", "pannello", "config.schema.json", "scripts", "README.md"],
   "dependencies": {
     "@homebridge/plugin-ui-utils": "^2.0.0",
     "@matter/main": "0.18.1",
