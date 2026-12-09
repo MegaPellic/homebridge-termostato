@@ -1,0 +1,71 @@
+<style>
+  .riga { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; max-width: 760px; }
+  .fondo { border-radius: 20px; padding: 22px; }
+  .fondo.g { background: #f2f2f7; }
+  .fondo.n { background: #000; }
+  .tile { position: relative; overflow: hidden; border-radius: 18px; aspect-ratio: 3/4; padding: 16px;
+          font-family: -apple-system, "SF Pro Display", sans-serif; isolation: isolate; }
+  .cont { position: relative; z-index: 2; display: flex; flex-direction: column; height: 100%; align-items: center; }
+  .nome { align-self: flex-start; font-weight: 600; }
+  .stato { align-self: flex-start; font-size: 12px; opacity: .85; margin-top: 2px; }
+  svg.anello { width: 80%; margin-top: 8%; }
+  .gr { font: 600 30px -apple-system, sans-serif; }
+  .pc { font: 500 11px -apple-system, sans-serif; }
+  .modi { display: flex; gap: 6px; margin-top: auto; }
+  .modi span { font-size: 11px; padding: 4px 10px; border-radius: 99px; font-weight: 600; }
+
+  .g .tile { background: linear-gradient(160deg, #ff9f0a, #ff6a00); color: #fff; }
+  .g .modi span { background: rgba(255,255,255,.25); }
+  .g .modi span.on { background: #fff; color: #ff6a00; }
+  .n .tile { background: linear-gradient(160deg, #3a2000, #1a0d00); color: #fff; box-shadow: inset 0 0 0 1px rgba(255,159,10,.3); }
+  .n .stato { color: #ffb340; opacity: 1; }
+  .n .modi span { background: rgba(255,159,10,.15); color: #ffd9a0; }
+  .n .modi span.on { background: #ff9f0a; color: #000; }
+
+  .f { position: absolute; bottom: -30%; border-radius: 50% 50% 45% 45% / 60% 60% 40% 40%;
+       filter: blur(14px); z-index: 1; opacity: 0; animation-name: sale; animation-timing-function: ease-in; animation-iteration-count: 1; animation-fill-mode: forwards; }
+  .g .f { background: radial-gradient(ellipse at 50% 70%, #fff2b0, #ffb000 55%, transparent 75%); }
+  .n .f { background: radial-gradient(ellipse at 50% 70%, #ffcf60, #ff7a00 55%, transparent 75%); }
+  @keyframes sale { 0% { transform: translateY(0) scale(1); opacity: 0; } 20% { opacity: var(--forza, .9); }
+                    100% { transform: translateY(var(--sale, -75%)) translateX(var(--deriva, 0)) scale(.4, .8); opacity: 0; } }
+</style>
+
+<h2>Lingue, con fiamme casuali</h2>
+<p class="subtitle">Ogni lingua nasce in un punto diverso, con altezza, larghezza, intensità, velocità e leggera deriva laterale casuali. Non si ripete mai uguale.</p>
+
+<div class="riga">
+  <div class="fondo g"><div class="tile" data-fuoco><div class="cont">
+    <div class="nome">Soggiorno</div><div class="stato">● Riscalda · 19,6°</div>
+    <svg class="anello" viewBox="0 0 140 130"><circle cx="70" cy="70" r="56" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="10" stroke-dasharray="264 352" transform="rotate(135 70 70)" stroke-linecap="round"/><circle cx="70" cy="70" r="56" fill="none" stroke="#fff" stroke-width="10" stroke-dasharray="170 352" transform="rotate(135 70 70)" stroke-linecap="round"/><text x="70" y="76" text-anchor="middle" class="gr" fill="#fff">21°</text><text x="70" y="96" text-anchor="middle" class="pc" fill="rgba(255,255,255,.85)">AUTO</text></svg>
+    <div class="modi"><span class="on">AUTO</span><span>Manuale</span><span>Boost</span></div></div></div></div>
+
+  <div class="fondo n"><div class="tile" data-fuoco><div class="cont">
+    <div class="nome">Soggiorno</div><div class="stato">● Riscalda · 20,4°</div>
+    <svg class="anello" viewBox="0 0 140 130"><circle cx="70" cy="70" r="56" fill="none" stroke="rgba(255,159,10,.18)" stroke-width="10" stroke-dasharray="264 352" transform="rotate(135 70 70)" stroke-linecap="round"/><circle cx="70" cy="70" r="56" fill="none" stroke="#ff9f0a" stroke-width="10" stroke-dasharray="170 352" transform="rotate(135 70 70)" stroke-linecap="round"/><text x="70" y="76" text-anchor="middle" class="gr" fill="#fff">21°</text><text x="70" y="96" text-anchor="middle" class="pc" fill="#ffb340">AUTO</text></svg>
+    <div class="modi"><span class="on">AUTO</span><span>Manuale</span><span>Boost</span></div></div></div></div>
+</div>
+
+<script>
+(function () {
+  const caso = (a, b) => a + Math.random() * (b - a);
+  function accendi(f) {
+    const w = caso(28, 55);
+    f.style.width = w + "%";
+    f.style.height = caso(45, 75) + "%";
+    f.style.left = caso(-10, 100 - w + 10) + "%";
+    f.style.setProperty("--sale", caso(-55, -95) + "%");
+    f.style.setProperty("--deriva", caso(-15, 15) + "%");
+    f.style.setProperty("--forza", caso(.55, 1).toFixed(2));
+    f.style.animationDuration = caso(2.8, 5.5) + "s";
+    f.style.animationName = "none"; void f.offsetWidth; f.style.animationName = "sale";
+  }
+  document.querySelectorAll("[data-fuoco]").forEach(t => {
+    for (let i = 0; i < 5; i++) {
+      const f = document.createElement("div"); f.className = "f";
+      t.prepend(f);
+      f.addEventListener("animationend", () => setTimeout(() => accendi(f), caso(0, 600)));
+      setTimeout(() => accendi(f), caso(0, 3000));
+    }
+  });
+})();
+</script>

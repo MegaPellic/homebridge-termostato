@@ -1,0 +1,121 @@
+<style>
+  .ipad { position: relative; aspect-ratio: 1180/820; max-width: 1000px; border-radius: 22px; overflow: hidden; background: #f2f2f7;
+          font-family: -apple-system, "SF Pro Display", "Helvetica Neue", sans-serif; color: #1d1d1f; }
+  .scheda { position: absolute; inset: 4%; background: #fff; border-radius: 28px; box-shadow: 0 20px 60px rgba(0,0,0,.12);
+            display: flex; flex-direction: column; padding: 2.5% 3.5% 3%; }
+  .testa { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-bottom: 3%; }
+  .testa h3 { margin: 0; font-size: 20px; font-weight: 700; text-align: center; }
+  .testa h3 small { display: block; font-size: 13px; font-weight: 500; color: #8e8e93; }
+  .testa .ann { color: #ff6a00; font-size: 16px; cursor: pointer; }
+  .testa .salva { justify-self: end; background: #ff6a00; color: #fff; font-weight: 600; border-radius: 99px; padding: 8px 18px; font-size: 15px; cursor: pointer; }
+  .corpo { flex: 1; display: grid; grid-template-columns: 1.15fr 1fr; gap: 4%; min-height: 0; }
+
+  .settimana { display: flex; flex-direction: column; justify-content: space-between; }
+  .giorno { display: grid; grid-template-columns: 44px 1fr; align-items: center; gap: 10px; cursor: pointer; }
+  .giorno .lbl { font-size: 14px; font-weight: 600; color: #8e8e93; }
+  .giorno.sel .lbl { color: #ff6a00; }
+  .giorno .b { height: 34px; border-radius: 9px; overflow: hidden; display: flex; transition: box-shadow .15s; }
+  .giorno.sel .b { box-shadow: 0 0 0 3px #fff, 0 0 0 5px #ff9500; }
+  .giorno.copia .b { box-shadow: 0 0 0 3px #fff, 0 0 0 5px #34c759; }
+  .b div { display: grid; place-items: center; font-size: 10px; font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; }
+  .orari { display: grid; grid-template-columns: 44px 1fr; gap: 10px; }
+  .orari div:last-child { display: flex; justify-content: space-between; font-size: 10px; color: #aeaeb2; }
+
+  .editor { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+  .editor .tit { font-size: 15px; font-weight: 600; display: flex; justify-content: space-between; align-items: baseline; }
+  .editor .tit span { font-size: 13px; color: #8e8e93; font-weight: 500; }
+  .lista { background: #f2f2f7; border-radius: 14px; overflow: auto; }
+  .fascia { display: grid; grid-template-columns: 10px 1fr 1fr 26px; align-items: center; gap: 12px; padding: 10px 14px; }
+  .fascia + .fascia { border-top: 1px solid #e5e5ea; }
+  .pall { width: 10px; height: 10px; border-radius: 50%; }
+  .step { display: flex; align-items: center; justify-content: space-between; background: #fff; border-radius: 10px; padding: 3px; }
+  .step button { width: 32px; height: 32px; border: 0; border-radius: 8px; background: #f2f2f7; font-size: 18px; color: #1d1d1f; cursor: pointer; }
+  .step b { font-size: 16px; font-variant-numeric: tabular-nums; }
+  .togli { width: 26px; height: 26px; border-radius: 50%; border: 0; background: #ff3b30; color: #fff; font-size: 16px; line-height: 1; cursor: pointer; }
+  .azioni { display: flex; gap: 10px; }
+  .azioni div { flex: 1; text-align: center; background: #f2f2f7; border-radius: 12px; padding: 12px 0; font-weight: 600; font-size: 14px; cursor: pointer; }
+  .azioni div.attivo { background: #34c759; color: #fff; }
+  .nota { font-size: 12px; color: #aeaeb2; }
+</style>
+
+<h2>Editor delle fasce — prova a usarlo</h2>
+<p class="subtitle">Si apre tenendo premuta la barra di oggi. A sinistra la settimana, a destra il giorno scelto. Tocca un giorno, cambia orari e temperature con − e +, prova "Copia su…".</p>
+
+<div class="ipad">
+  <div class="scheda">
+    <div class="testa">
+      <div class="ann">Annulla</div>
+      <h3>Fasce orarie<small>Soggiorno</small></h3>
+      <div class="salva">Salva</div>
+    </div>
+    <div class="corpo">
+      <div class="settimana" id="sett"></div>
+      <div class="editor">
+        <div class="tit" id="tit"></div>
+        <div class="lista" id="lista"></div>
+        <div class="azioni"><div id="agg">+ Aggiungi fascia</div><div id="cop">Copia su…</div></div>
+        <div class="nota" id="nota">Ogni fascia vale dal suo orario fino alla successiva.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const G = ["lun","mar","mer","gio","ven","sab","dom"];
+  const NOMI = { lun:"Lunedì", mar:"Martedì", mer:"Mercoledì", gio:"Giovedì", ven:"Venerdì", sab:"Sabato", dom:"Domenica" };
+  const FER = [["06:30",20.5],["08:30",18],["17:30",21],["22:30",17]], FES = [["08:00",20.5],["23:00",17]];
+  const P = {}; G.forEach(g => P[g] = (g==="sab"||g==="dom" ? FES : FER).map(([o,t]) => ({ m: +o.slice(0,2)*60 + +o.slice(3), t })));
+  let sel = "mar", copia = null;
+  const $ = id => document.getElementById(id);
+  const hh = m => String(Math.floor(m/60)).padStart(2,"0") + ":" + String(m%60).padStart(2,"0");
+  const gr = t => String(t).replace(".", ",") + "°";
+  function colore(t) {               // da grigio (freddo) ad arancione intenso (caldo)
+    const k = Math.max(0, Math.min(1, (t - 16) / 6));
+    if (k < .25) return "#c7c7cc";
+    const h = 48 - k * 24, l = 55 - k * 5;
+    return `hsl(${h} 100% ${l}%)`;
+  }
+  function barra(g) {
+    const f = [...P[g]].sort((a,b) => a.m-b.m);
+    const prima = P[G[(G.indexOf(g)+6)%7]].slice().sort((a,b)=>a.m-b.m).at(-1);
+    const pezzi = []; let da = 0, t = prima ? prima.t : 17;
+    for (const x of f) { if (x.m > da) pezzi.push([x.m - da, t]); da = x.m; t = x.t; }
+    pezzi.push([1440 - da, t]);
+    return pezzi.map(([w,t]) => `<div style="flex:${w};background:${colore(t)}">${w > 90 ? gr(t) : ""}</div>`).join("");
+  }
+  function disegna() {
+    $("sett").innerHTML = G.map(g => `<div class="giorno ${g===sel?"sel":""} ${copia&&copia.has(g)?"copia":""}" data-g="${g}"><div class="lbl">${g[0].toUpperCase()+g.slice(1)}</div><div class="b">${barra(g)}</div></div>`).join("")
+      + `<div class="orari"><div></div><div><span>0</span><span>3</span><span>6</span><span>9</span><span>12</span><span>15</span><span>18</span><span>21</span><span>24</span></div></div>`;
+    P[sel].sort((a,b) => a.m-b.m);
+    $("tit").innerHTML = `${NOMI[sel]} <span>${P[sel].length} fasce</span>`;
+    $("lista").innerHTML = P[sel].map((f,i) => `<div class="fascia">
+      <div class="pall" style="background:${colore(f.t)}"></div>
+      <div class="step"><button data-i="${i}" data-k="m" data-d="-15">−</button><b>${hh(f.m)}</b><button data-i="${i}" data-k="m" data-d="15">+</button></div>
+      <div class="step"><button data-i="${i}" data-k="t" data-d="-0.5">−</button><b>${gr(f.t)}</b><button data-i="${i}" data-k="t" data-d="0.5">+</button></div>
+      <button class="togli" data-tog="${i}">−</button></div>`).join("");
+    $("cop").classList.toggle("attivo", !!copia);
+    $("cop").textContent = copia ? `Copia su ${copia.size} giorni ✓` : "Copia su…";
+    $("nota").textContent = copia ? "Tocca a sinistra i giorni su cui copiare " + NOMI[sel].toLowerCase() + ", poi conferma." : "Ogni fascia vale dal suo orario fino alla successiva.";
+  }
+  $("sett").addEventListener("click", e => {
+    const g = e.target.closest(".giorno")?.dataset.g; if (!g) return;
+    if (copia) { if (g !== sel) copia.has(g) ? copia.delete(g) : copia.add(g); } else sel = g;
+    disegna();
+  });
+  $("lista").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.tog !== undefined) { P[sel].splice(+b.dataset.tog, 1); return disegna(); }
+    const f = P[sel][+b.dataset.i], d = +b.dataset.d;
+    if (b.dataset.k === "m") f.m = (f.m + d + 1440) % 1440; else f.t = Math.min(30, Math.max(5, f.t + d));
+    disegna();
+  });
+  $("agg").addEventListener("click", () => { const u = P[sel].at(-1); P[sel].push({ m: u ? Math.min(1425, u.m + 60) : 720, t: 20 }); disegna(); });
+  $("cop").addEventListener("click", () => {
+    if (!copia) copia = new Set();
+    else { for (const g of copia) P[g] = P[sel].map(f => ({ ...f })); copia = null; }
+    disegna();
+  });
+  disegna();
+})();
+</script>
